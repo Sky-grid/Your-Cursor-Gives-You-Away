@@ -123,11 +123,11 @@ held out). The `scripts/run_*.sh` files are the exact queues used for the paper,
 5. **Scorecards and figures:**
    ```bash
    uv run python -I scripts/scorecard.py               # results/phase8/scorecard.csv, targets.csv
-   uv run python -I scripts/review_tables.py final     # results/review/scorecard_final.csv, targets_final.csv
+   uv run python -I scripts/review_tables.py final     # results/review/scorecard_final_v2.csv, targets_final_v2.csv
    uv run python -I scripts/scorecard_longterm.py      # results/phase9/scorecard_{buffalo,bogazici}.csv
    uv run python -I paper/make_paper_figures.py        # paper/figures/*.png from results/
    ```
-   `scorecard_final.csv` is the Findlater scorecard used in the manuscript. It adds three things to `scorecard.csv`:
+   `scorecard_final_v2.csv` is the Findlater scorecard used in the manuscript. It adds three things to `scorecard.csv`:
    - the strong attack set on every position defense (including EER);
    - the four canonicalization + downsampling combinations;
    - a kinematic correlation counted as 0 when a measure becomes constant.

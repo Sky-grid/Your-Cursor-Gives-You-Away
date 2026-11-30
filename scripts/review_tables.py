@@ -242,7 +242,9 @@ def build_card(approved: bool) -> pd.DataFrame:
     approved=False: the 2026-11-30 review table (`card`). approved=True (`final`, decisions of 2026-12-01):
       D1  kin_rho counts an undefined correlation (constant measure) as 0, like mk_rho
       D6  eer_within / eer_cross = lowest adaptive EER over every family run, strong set included (k = 25)
-      D8  strong set on K = 4 + 8 Hz (adaptive_strong_k4d8_seed*.csv) enters R and EER"""
+      D8  strong set on K = 4 + 8 Hz (adaptive_strong_k4d8_seed*.csv) enters R and EER
+      D9  the combinations get level 3 (ci_overlap_all, preserved) from results/phase8/conclusions_combo.csv
+          (conclusion_fidelity.py --tag combo)"""
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
     from scorecard import dominated
@@ -264,6 +266,7 @@ def build_card(approved: bool) -> pd.DataFrame:
     lc["side"] = lc.protocol.str.replace("findlater-", "")
     lc = lc.groupby(["condition", "side", "attacker", "seed"])[["top1", "eer"]].mean().reset_index()
     fid = pd.read_csv(RES / "phase8" / "fidelity_combo.csv").set_index("condition")
+    l3 = pd.read_csv(RES / "phase8" / "conclusions_combo.csv").set_index("condition") if approved else None
 
     rows = []
     for name in list(amax.index) + list(COMBO_NAMES.values()):
@@ -312,6 +315,8 @@ def build_card(approved: bool) -> pd.DataFrame:
             row |= {"path_dev": f.path_dev_median, "shape_dev": f.shape_dev_median, "speed_r": f.speed_r_median,
                     "mk_rho": f[[f"mk_rho_{c}" for c in MK]].fillna(0.0).mean(),
                     "kin_rho": combo[combo.condition == name].kin_rho.mean()}
+            if approved:
+                row |= {"ci_overlap_all": l3.at[name, "ci_overlap_all"], "preserved": l3.at[name, "preserved"]}
         rows.append(row)
     out = pd.DataFrame(rows).set_index("condition")
     out["R_families"] = "max"
@@ -337,17 +342,22 @@ def cmd_card(_args) -> None:
 
 
 def cmd_final(_args) -> None:
-    """Scorecard with the decisions approved on 2026-12-01 (D1, D6, D8; see build_card)
-    -> scorecard_final.csv, targets_final.csv, strong_k4d8.csv (strong set on K = 4 + 8 Hz per attacker)."""
+    """Scorecard with the decisions approved on 2026-12-01 (D1, D6, D8, D9; see build_card)
+    -> scorecard_final_v2.csv, targets_final_v2.csv, strong_k4d8.csv (strong set on K = 4 + 8 Hz per attacker).
+    v2 adds level 3 of the combinations (D9); the first version (scorecard_final.csv, targets_final.csv) had it empty
+    and is otherwise identical. Existing files are not overwritten."""
     out = build_card(approved=True)
     from scorecard import targets  # build_card put scripts/ on sys.path
 
     tiers = targets(out)
-    save(out.reset_index().round(3), "scorecard_final.csv")
-    save(tiers.round(2), "targets_final.csv")
     d8 = strong_table()
     d8 = d8[d8.condition == "k4_down8"]
-    save(d8.round(2), "strong_k4d8.csv")
+    for frame, name in ((out.reset_index().round(3), "scorecard_final_v2.csv"), (tiers.round(2), "targets_final_v2.csv"),
+                        (d8.round(2), "strong_k4d8.csv")):
+        if (OUT / name).exists():
+            print(f"{name} exists; not overwritten")
+        else:
+            save(frame, name)
     show = ["R_within_old", "R_within", "R_within_hw", "argmax_within", "R_cross", "R_cross_hw", "argmax_cross",
             "eer_within_old", "eer_within", "argmin_eer_within", "eer_cross_old", "eer_cross", "argmin_eer_cross",
             "kin_rho_old", "kin_rho", "dominated_old", "dominated", "target_old", "target"]

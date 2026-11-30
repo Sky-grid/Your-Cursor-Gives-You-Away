@@ -14,9 +14,16 @@ coefficient with the raw-data one:
 Both interval measures are summarized by their median over all 66 coefficients and over the 43
 raw-significant ones. Released features are cached per condition (cache/findlater/kin_*.parquet).
 
+Default: the 15 scorecard conditions -> conclusion_effects.csv, conclusions.csv.
+--conditions also accepts the canonicalization + downsampling combinations (anonymize.combo, named as in
+fidelity.py: k4_down8, k2_down8, k4_down4, k2_down4; review decision D9, 2026-12-01). raw is always run as the
+baseline. A non-default selection needs --tag and writes conclusion_effects_{tag}.csv, conclusions_{tag}.csv.
+
 Usage: uv run python -I scripts/conclusion_fidelity.py
+       uv run python -I scripts/conclusion_fidelity.py --conditions k4_down8 k2_down8 k4_down4 k2_down4 --tag combo
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -30,6 +37,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
 from accessibility_utility import FEATS, condition_features, participants, study_effects  # noqa: E402
+from anonymize import COMBOS  # noqa: E402
 from privacy_utility import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +49,8 @@ CONDITIONS = {  # scorecard name (as in attacker_max.csv) -> (method, strength)
     "down2": ("downsample_low", 2.0), "down1": ("downsample_low", 1.0), "k4": ("canonical_dst", 4.0),
     "k2": ("canonical_dst", 2.0), "k1": ("canonical_dst", 1.0), "k0": ("canonical", 1.0),
 }
+# Combination defenses, selectable by name but not in the default list (as in fidelity.py).
+EXTRA = {f"k{terms}_down{hz:g}": ("combo", float(index)) for index, (terms, hz) in COMBOS.items()}
 KEY = ["task", "measure", "predictor"]
 
 
@@ -50,18 +60,31 @@ def interval(frame: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--conditions", nargs="+", choices=list(CONDITIONS | EXTRA), default=None,
+                        help="default: the 15 scorecard conditions; raw is always added as the baseline")
+    parser.add_argument("--tag", default="", help="output suffix; required for a non-default selection")
+    args = parser.parse_args()
+    names = list(CONDITIONS) if args.conditions is None else ["raw"] + [c for c in args.conditions if c != "raw"]
+    if names != list(CONDITIONS) and not args.tag:
+        parser.error("a non-default --conditions selection needs --tag (conclusions.csv holds the original run)")
+    suffix = f"_{args.tag}" if args.tag else ""
+    if suffix and (OUT / f"conclusions{suffix}.csv").exists():
+        parser.error(f"conclusions{suffix}.csv exists; choose another --tag")
+
     raw, meta = windows()
     meta = meta.reset_index(drop=True)
     meta["user"] = meta["user"].astype(str)
     people = participants()
     OUT.mkdir(parents=True, exist_ok=True)
     effects = []
-    for name, (method, strength) in CONDITIONS.items():
+    for name in names:
+        method, strength = (CONDITIONS | EXTRA)[name]
         kin = condition_features(raw, meta, method, strength).dropna(subset=FEATS)
         effects += [r | {"condition": name} for r in study_effects(kin, people)]
         print(f"  {name}: {len(kin)} trials", flush=True)
     effects = pd.DataFrame(effects)
-    effects.to_csv(OUT / "conclusion_effects.csv", index=False)
+    effects.to_csv(OUT / f"conclusion_effects{suffix}.csv", index=False)
 
     base = effects[effects.condition == "raw"].set_index(KEY)
     lo_o, hi_o = interval(base)
@@ -84,7 +107,7 @@ def main() -> None:
                      "reversed": float(((p < 0.05) & ~same)[sig].mean()),
                      "preserved_large": float(kept[large].mean()), "n_large": int(large.sum())})
     summary = pd.DataFrame(rows)
-    summary.to_csv(OUT / "conclusions.csv", index=False)
+    summary.to_csv(OUT / f"conclusions{suffix}.csv", index=False)
     print(summary.round(3).to_string())
 
 
