@@ -1,0 +1,17 @@
+threshold_ms,features,side,top1,top1_hw,eer,seeds
+50.0,pause,cross,3.75,0.77,35.58,5
+50.0,pause,within,9.76,1.42,30.06,5
+50.0,rate,cross,7.4,0.49,25.05,5
+50.0,rate,within,26.23,2.3,16.61,5
+50.0,rate_pause,cross,14.11,1.18,23.21,5
+50.0,rate_pause,within,40.96,2.38,14.69,5
+50.0,traj33,cross,17.87,1.41,26.01,5
+50.0,traj33,within,49.6,1.79,17.0,5
+100.0,pause,cross,3.04,0.59,38.04,5
+100.0,pause,within,8.31,0.93,32.78,5
+100.0,rate,cross,7.52,0.41,25.76,5
+100.0,rate,within,24.4,1.87,17.47,5
+100.0,rate_pause,cross,13.25,0.8,24.26,5
+100.0,rate_pause,within,37.31,2.36,16.14,5
+100.0,traj33,cross,17.87,1.41,26.01,5
+100.0,traj33,within,49.6,1.79,17.0,5

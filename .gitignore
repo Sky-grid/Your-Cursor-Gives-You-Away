@@ -19,7 +19,6 @@ results/**/*smoke*
 results/**/*.md
 results/**/*.txt
 results/**/*.log
-results/review/
 results/phase4/device_preds_*.csv
 results/phase4/device_rerun_*.csv
 results/data_stats/buffalo_logs.csv

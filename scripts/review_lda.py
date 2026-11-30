@@ -80,6 +80,8 @@ Outputs (results/review/; one row per condition or feature set, seed, protocol, 
 metric_attack.summarize):
   groups     lda_groups_findlater.csv, lda_groups_bogazici.csv, lda_groups_definitions.csv
   intervals  interval_attacker.csv, interval_attacker_definitions.csv
+             --pause-ms T (default 50; D5 sensitivity 2026-12-01: 100) sets the pause threshold; with T != 50 the
+             outputs are interval_attacker_p{T}.csv and interval_attacker_definitions_p{T}.csv
   --smoke    the same names with "_smoke" (tiny subset: 30 Findlater users, 6 Bogazici users with <= 60 segments per
              day, seed 1; about 1 min per subcommand). A smoke run starts fresh; a full run resumes: (condition or
              feature set, seed) pairs already in its CSV are skipped, so earlier rows are never overwritten.
@@ -87,7 +89,7 @@ metric_attack.summarize):
 Usage (from the project folder):
   uv run python -I -W ignore scripts/review_lda.py groups [--datasets findlater bogazici] [--conditions ...]
                                                           [--seeds 1 2 3 4 5] [--smoke]
-  uv run python -I -W ignore scripts/review_lda.py intervals [--seeds 1 2 3 4 5] [--smoke]
+  uv run python -I -W ignore scripts/review_lda.py intervals [--seeds 1 2 3 4 5] [--pause-ms 100] [--smoke]
 """
 
 import argparse
@@ -353,11 +355,11 @@ def run_groups(args: argparse.Namespace, seeds: list[int]) -> None:
 
 
 # ---------------------------------------------------------------- C2a intervals
-def interval_stats(t: np.ndarray) -> dict[str, float]:
+def interval_stats(t: np.ndarray, pause_ms: float = PAUSE_MS) -> dict[str, float]:
     t = np.asarray(t, dtype=float)
     dt = np.diff(t)
     dt = dt[dt > 0]  # zero intervals ignored (windows() already dropped duplicate timestamps)
-    short, long = dt[dt <= PAUSE_MS], dt[dt > PAUSE_MS]
+    short, long = dt[dt <= pause_ms], dt[dt > pause_ms]
     span = float(t[-1] - t[0])
     q25, q50, q75 = np.percentile(short, [25, 50, 75]) if len(short) else (np.nan, np.nan, np.nan)
     return {"rate_median_ms": float(q50), "rate_iqr_ms": float(q75 - q25), "pause_count": float(len(long)),
@@ -375,22 +377,23 @@ def within_task_z(values: pd.DataFrame, task: pd.Series, ok: np.ndarray) -> np.n
     return values.fillna(0).to_numpy()
 
 
-def run_intervals(seeds: list[int], smoke: bool) -> None:
+def run_intervals(seeds: list[int], smoke: bool, pause_ms: float = PAUSE_MS) -> None:
+    suffix = "" if pause_ms == PAUSE_MS else f"_p{pause_ms:g}"  # the 50 ms run keeps its original file names
     raw, meta = findlater_data(smoke)
     names = trajectory_names(raw, meta)
-    stats = pd.DataFrame([interval_stats(t) for t, _x, _y in raw], index=meta.index)[RATE + PAUSE]
+    stats = pd.DataFrame([interval_stats(t, pause_ms) for t, _x, _y in raw], index=meta.index)[RATE + PAUSE]
     traj, ok = standardized_features(raw, meta)
     timing = pd.DataFrame(within_task_z(stats, meta.task, ok), columns=RATE + PAUSE)
     used = stats[ok]
     print(f"findlater: {meta.user.nunique()} users, {int(ok.sum())} movements; median per-movement rate interval "
-          f"{used.rate_median_ms.median():.1f} ms; movements with an interval > {PAUSE_MS:g} ms "
+          f"{used.rate_median_ms.median():.1f} ms; movements with an interval > {pause_ms:g} ms "
           f"{(used.pause_count > 0).mean():.1%}; median time share in them {used.pause_time_frac.median():.3f}; "
-          f"movements without an interval <= {PAUSE_MS:g} ms {used.rate_median_ms.isna().mean():.2%}", flush=True)
+          f"movements without an interval <= {pause_ms:g} ms {used.rate_median_ms.isna().mean():.2%}", flush=True)
     sets = {"rate": RATE, "pause": PAUSE, "rate_pause": RATE + PAUSE}
     matrices = {k: timing[c].to_numpy() for k, c in sets.items()} | {"traj33": traj}
     sets["traj33"] = names
     users = meta.user.unique()
-    path = out_path("interval_attacker.csv", smoke)
+    path = out_path(f"interval_attacker{suffix}.csv", smoke)
     records = previous(path, smoke)
     done = {(r["features"], int(r["seed"])) for r in records}
     for seed in seeds:
@@ -403,7 +406,7 @@ def run_intervals(seeds: list[int], smoke: bool) -> None:
         for key in todo:
             xs = matrices[key]
             label = {"dataset": "findlater", "condition": "raw", "features": key, "n_features": xs.shape[1],
-                     "threshold_ms": PAUSE_MS}
+                     "threshold_ms": pause_ms}
             records += evaluate(meta, ok, eval_users, {"lda": lambda g, xs=xs: LdaScorer(xs, g)}, seed, label)
         save(pd.DataFrame(records), path)
         print(f"  seed {seed} done ({time.time() - started:.0f}s)", flush=True)
@@ -415,8 +418,8 @@ def run_intervals(seeds: list[int], smoke: bool) -> None:
     if ref is not None and not smoke:
         print(f"check: traj33 should equal results/phase2/adaptive_lda_ccs.csv (lda, raw):\n{ref.to_string()}")
     defs = [{"dataset": "findlater", "features": k, "n_features": len(c), "columns": "; ".join(c),
-             "threshold_ms": PAUSE_MS} for k, c in sets.items()]
-    save(pd.DataFrame(defs), out_path("interval_attacker_definitions.csv", smoke))
+             "threshold_ms": pause_ms} for k, c in sets.items()]
+    save(pd.DataFrame(defs), out_path(f"interval_attacker_definitions{suffix}.csv", smoke))
 
 
 def main() -> None:
@@ -426,12 +429,14 @@ def main() -> None:
     parser.add_argument("--conditions", nargs="+", choices=NAMES, default=NAMES)
     parser.add_argument("--seeds", type=int, nargs="+", default=None)
     parser.add_argument("--smoke", action="store_true", help="tiny subset, seed 1, outputs named *_smoke.csv")
+    parser.add_argument("--pause-ms", type=float, default=PAUSE_MS,
+                        help="intervals: pause threshold in ms (default 50; other values write *_p{T}.csv)")
     args = parser.parse_args()
     seeds = args.seeds or ([1] if args.smoke else [1, 2, 3, 4, 5])
     if args.command == "groups":
         run_groups(args, seeds)
     else:
-        run_intervals(seeds, args.smoke)
+        run_intervals(seeds, args.smoke, args.pause_ms)
 
 
 if __name__ == "__main__":

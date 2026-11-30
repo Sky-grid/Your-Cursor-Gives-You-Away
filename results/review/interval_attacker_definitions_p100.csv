@@ -1,0 +1,5 @@
+dataset,features,n_features,columns,threshold_ms
+findlater,rate,2,rate_median_ms; rate_iqr_ms,100.0
+findlater,pause,3,pause_count; pause_mean_ms; pause_time_frac,100.0
+findlater,rate_pause,5,rate_median_ms; rate_iqr_ms; pause_count; pause_mean_ms; pause_time_frac,100.0
+findlater,traj33,33,mt_ms; log_mt; path_eff; peak_speed; mean_speed; t_peak; n_submoves; max_lateral; mean_lateral; overshoot; end_speed_sd; peak_accel; peak_decel; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7,100.0

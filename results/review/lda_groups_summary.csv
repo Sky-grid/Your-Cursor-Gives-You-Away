@@ -1,0 +1,169 @@
+dataset,condition,features,side,top1,top1_hw,eer,seeds,group
+findlater,down1,all,cross,4.19,0.62,37.61,5,
+findlater,down1,all,within,12.95,0.74,33.45,5,
+findlater,down1,dur_speed_endpoint,cross,3.76,0.64,36.32,5,
+findlater,down1,dur_speed_endpoint,within,10.83,0.96,30.38,5,
+findlater,down1,duration,cross,1.61,0.42,37.75,5,
+findlater,down1,duration,within,4.7,0.78,30.06,5,
+findlater,down1,endpoint,cross,1.99,0.45,46.01,5,
+findlater,down1,endpoint,within,2.51,0.34,42.4,5,
+findlater,down1,no_duration,cross,4.22,0.91,37.91,5,
+findlater,down1,no_duration,within,12.61,0.74,33.63,5,
+findlater,down1,shape,cross,2.68,0.59,40.2,5,
+findlater,down1,shape,within,8.65,0.84,35.83,5,
+findlater,down1,speed,cross,2.54,0.3,38.2,5,
+findlater,down1,speed,within,5.12,0.65,33.11,5,
+findlater,down4,all,cross,7.11,0.96,32.97,5,
+findlater,down4,all,within,25.43,1.53,23.98,5,
+findlater,down4,dur_speed_endpoint,cross,5.68,0.68,32.86,5,
+findlater,down4,dur_speed_endpoint,within,20.29,0.84,25.15,5,
+findlater,down4,duration,cross,1.7,0.28,37.9,5,
+findlater,down4,duration,within,4.54,0.57,30.02,5,
+findlater,down4,endpoint,cross,2.01,0.68,44.58,5,
+findlater,down4,endpoint,within,3.67,0.73,40.08,5,
+findlater,down4,no_duration,cross,7.42,0.97,32.68,5,
+findlater,down4,no_duration,within,25.06,1.5,23.84,5,
+findlater,down4,shape,cross,5.08,0.77,35.81,5,
+findlater,down4,shape,within,19.86,1.02,26.21,5,
+findlater,down4,speed,cross,3.74,0.74,34.49,5,
+findlater,down4,speed,within,12.33,0.57,26.75,5,
+findlater,k0,all,cross,3.43,0.53,37.06,5,
+findlater,k0,all,within,9.81,1.25,31.31,5,
+findlater,k0,dur_speed_endpoint,cross,3.47,0.46,35.82,5,
+findlater,k0,dur_speed_endpoint,within,10.25,0.84,30.11,5,
+findlater,k0,duration,cross,1.69,0.43,37.79,5,
+findlater,k0,duration,within,4.52,0.83,30.05,5,
+findlater,k0,endpoint,cross,1.88,0.28,45.55,5,
+findlater,k0,endpoint,within,2.53,0.5,42.03,5,
+findlater,k0,no_duration,cross,3.57,0.37,37.76,5,
+findlater,k0,no_duration,within,8.92,1.01,32.21,5,
+findlater,k0,shape,cross,1.98,0.3,40.77,5,
+findlater,k0,shape,within,4.62,1.4,35.22,5,
+findlater,k0,speed,cross,1.95,0.36,38.08,5,
+findlater,k0,speed,within,4.83,0.7,32.6,5,
+findlater,raw,all,cross,17.87,1.41,26.01,5,
+findlater,raw,all,within,49.6,1.79,17.0,5,
+findlater,raw,dur_speed_endpoint,cross,9.8,1.43,26.84,5,
+findlater,raw,dur_speed_endpoint,within,30.79,0.88,22.02,5,
+findlater,raw,duration,cross,1.77,0.38,37.9,5,
+findlater,raw,duration,within,4.36,0.67,30.17,5,
+findlater,raw,endpoint,cross,1.92,0.44,44.72,5,
+findlater,raw,endpoint,within,3.62,0.64,39.68,5,
+findlater,raw,no_duration,cross,17.67,1.09,26.02,5,
+findlater,raw,no_duration,within,48.7,1.69,16.82,5,
+findlater,raw,shape,cross,11.11,0.84,30.68,5,
+findlater,raw,shape,within,36.96,1.25,19.94,5,
+findlater,raw,speed,cross,7.32,1.18,27.19,5,
+findlater,raw,speed,within,23.54,0.54,23.16,5,
+bogazici,down1,all,enrol1,35.15,8.66,27.42,5,1-3 days
+bogazici,down1,all,enrol1,22.59,3.41,35.71,5,4-7 days
+bogazici,down1,all,enrol1,23.57,4.84,33.58,5,8-14 days
+bogazici,down1,all,enrol1,22.95,1.38,35.6,5,>14 days
+bogazici,down1,dur_speed_endpoint,enrol1,13.94,8.66,33.8,5,1-3 days
+bogazici,down1,dur_speed_endpoint,enrol1,14.81,4.3,46.73,5,4-7 days
+bogazici,down1,dur_speed_endpoint,enrol1,12.14,4.1,39.27,5,8-14 days
+bogazici,down1,dur_speed_endpoint,enrol1,12.74,1.54,42.78,5,>14 days
+bogazici,down1,duration,enrol1,16.36,6.3,33.79,5,1-3 days
+bogazici,down1,duration,enrol1,18.52,5.86,42.09,5,4-7 days
+bogazici,down1,duration,enrol1,15.71,5.57,39.43,5,8-14 days
+bogazici,down1,duration,enrol1,12.92,1.82,42.02,5,>14 days
+bogazici,down1,endpoint,enrol1,12.12,4.61,43.28,5,1-3 days
+bogazici,down1,endpoint,enrol1,6.3,3.08,49.79,5,4-7 days
+bogazici,down1,endpoint,enrol1,5.95,1.48,46.74,5,8-14 days
+bogazici,down1,endpoint,enrol1,5.6,0.86,49.02,5,>14 days
+bogazici,down1,no_duration,enrol1,35.76,9.74,28.96,5,1-3 days
+bogazici,down1,no_duration,enrol1,23.33,3.85,36.07,5,4-7 days
+bogazici,down1,no_duration,enrol1,23.1,5.78,33.78,5,8-14 days
+bogazici,down1,no_duration,enrol1,22.89,1.48,35.68,5,>14 days
+bogazici,down1,shape,enrol1,15.76,4.12,31.85,5,1-3 days
+bogazici,down1,shape,enrol1,13.7,4.77,42.9,5,4-7 days
+bogazici,down1,shape,enrol1,13.57,5.88,37.39,5,8-14 days
+bogazici,down1,shape,enrol1,13.16,1.61,41.6,5,>14 days
+bogazici,down1,speed,enrol1,16.36,7.8,37.22,5,1-3 days
+bogazici,down1,speed,enrol1,15.56,5.04,45.86,5,4-7 days
+bogazici,down1,speed,enrol1,15.24,7.2,40.84,5,8-14 days
+bogazici,down1,speed,enrol1,12.8,0.99,43.2,5,>14 days
+bogazici,down4,all,enrol1,51.52,3.76,21.3,5,1-3 days
+bogazici,down4,all,enrol1,37.78,4.77,27.5,5,4-7 days
+bogazici,down4,all,enrol1,39.05,3.97,25.05,5,8-14 days
+bogazici,down4,all,enrol1,30.97,3.06,31.78,5,>14 days
+bogazici,down4,dur_speed_endpoint,enrol1,18.18,4.61,32.34,5,1-3 days
+bogazici,down4,dur_speed_endpoint,enrol1,16.67,5.39,43.87,5,4-7 days
+bogazici,down4,dur_speed_endpoint,enrol1,17.62,3.37,37.12,5,8-14 days
+bogazici,down4,dur_speed_endpoint,enrol1,15.1,1.31,40.8,5,>14 days
+bogazici,down4,duration,enrol1,15.15,5.95,33.92,5,1-3 days
+bogazici,down4,duration,enrol1,19.26,5.29,42.14,5,4-7 days
+bogazici,down4,duration,enrol1,15.71,5.95,39.37,5,8-14 days
+bogazici,down4,duration,enrol1,13.22,1.43,41.84,5,>14 days
+bogazici,down4,endpoint,enrol1,12.12,4.61,43.67,5,1-3 days
+bogazici,down4,endpoint,enrol1,6.67,2.62,49.98,5,4-7 days
+bogazici,down4,endpoint,enrol1,5.95,1.48,46.56,5,8-14 days
+bogazici,down4,endpoint,enrol1,5.43,0.88,49.11,5,>14 days
+bogazici,down4,no_duration,enrol1,50.3,2.06,20.69,5,1-3 days
+bogazici,down4,no_duration,enrol1,35.19,6.7,27.33,5,4-7 days
+bogazici,down4,no_duration,enrol1,38.1,2.34,24.89,5,8-14 days
+bogazici,down4,no_duration,enrol1,31.5,1.58,31.57,5,>14 days
+bogazici,down4,shape,enrol1,36.36,2.66,23.65,5,1-3 days
+bogazici,down4,shape,enrol1,28.52,8.54,35.49,5,4-7 days
+bogazici,down4,shape,enrol1,32.14,8.56,26.81,5,8-14 days
+bogazici,down4,shape,enrol1,21.36,0.56,35.48,5,>14 days
+bogazici,down4,speed,enrol1,15.76,4.12,35.35,5,1-3 days
+bogazici,down4,speed,enrol1,16.67,3.98,44.72,5,4-7 days
+bogazici,down4,speed,enrol1,15.0,4.38,38.54,5,8-14 days
+bogazici,down4,speed,enrol1,13.51,3.01,42.26,5,>14 days
+bogazici,k0,all,enrol1,53.94,17.73,20.93,5,1-3 days
+bogazici,k0,all,enrol1,31.48,5.63,31.8,5,4-7 days
+bogazici,k0,all,enrol1,30.24,7.86,28.46,5,8-14 days
+bogazici,k0,all,enrol1,30.38,2.18,31.89,5,>14 days
+bogazici,k0,dur_speed_endpoint,enrol1,26.06,7.8,32.17,5,1-3 days
+bogazici,k0,dur_speed_endpoint,enrol1,19.63,3.49,45.5,5,4-7 days
+bogazici,k0,dur_speed_endpoint,enrol1,20.95,3.85,36.83,5,8-14 days
+bogazici,k0,dur_speed_endpoint,enrol1,15.58,0.6,41.57,5,>14 days
+bogazici,k0,duration,enrol1,14.55,4.91,34.41,5,1-3 days
+bogazici,k0,duration,enrol1,17.41,8.39,42.3,5,4-7 days
+bogazici,k0,duration,enrol1,16.19,5.69,39.55,5,8-14 days
+bogazici,k0,duration,enrol1,12.45,2.19,41.53,5,>14 days
+bogazici,k0,endpoint,enrol1,12.73,4.91,43.59,5,1-3 days
+bogazici,k0,endpoint,enrol1,6.67,2.62,49.8,5,4-7 days
+bogazici,k0,endpoint,enrol1,5.95,1.48,46.86,5,8-14 days
+bogazici,k0,endpoint,enrol1,5.43,1.09,49.06,5,>14 days
+bogazici,k0,no_duration,enrol1,51.52,17.24,21.01,5,1-3 days
+bogazici,k0,no_duration,enrol1,29.26,5.49,32.16,5,4-7 days
+bogazici,k0,no_duration,enrol1,30.71,8.06,28.75,5,8-14 days
+bogazici,k0,no_duration,enrol1,30.56,2.15,31.99,5,>14 days
+bogazici,k0,shape,enrol1,32.12,12.65,27.29,5,1-3 days
+bogazici,k0,shape,enrol1,21.11,9.14,41.8,5,4-7 days
+bogazici,k0,shape,enrol1,22.14,5.39,32.96,5,8-14 days
+bogazici,k0,shape,enrol1,23.07,1.5,37.36,5,>14 days
+bogazici,k0,speed,enrol1,25.45,7.33,33.47,5,1-3 days
+bogazici,k0,speed,enrol1,20.37,7.8,46.36,5,4-7 days
+bogazici,k0,speed,enrol1,19.76,4.97,38.05,5,8-14 days
+bogazici,k0,speed,enrol1,14.45,2.09,42.23,5,>14 days
+bogazici,raw,all,enrol1,74.55,3.37,12.81,5,1-3 days
+bogazici,raw,all,enrol1,58.89,4.98,20.38,5,4-7 days
+bogazici,raw,all,enrol1,65.48,4.43,18.04,5,8-14 days
+bogazici,raw,all,enrol1,48.79,1.52,25.26,5,>14 days
+bogazici,raw,dur_speed_endpoint,enrol1,34.55,13.2,27.66,5,1-3 days
+bogazici,raw,dur_speed_endpoint,enrol1,21.48,3.49,39.76,5,4-7 days
+bogazici,raw,dur_speed_endpoint,enrol1,25.95,6.56,32.24,5,8-14 days
+bogazici,raw,dur_speed_endpoint,enrol1,19.29,2.41,37.78,5,>14 days
+bogazici,raw,duration,enrol1,15.15,7.04,33.18,5,1-3 days
+bogazici,raw,duration,enrol1,19.63,8.06,41.92,5,4-7 days
+bogazici,raw,duration,enrol1,16.43,6.13,39.06,5,8-14 days
+bogazici,raw,duration,enrol1,12.63,1.93,41.33,5,>14 days
+bogazici,raw,endpoint,enrol1,12.73,4.91,42.96,5,1-3 days
+bogazici,raw,endpoint,enrol1,6.3,2.62,50.39,5,4-7 days
+bogazici,raw,endpoint,enrol1,5.48,1.32,46.23,5,8-14 days
+bogazici,raw,endpoint,enrol1,5.84,1.08,48.95,5,>14 days
+bogazici,raw,no_duration,enrol1,74.55,3.37,13.55,5,1-3 days
+bogazici,raw,no_duration,enrol1,56.67,3.85,21.67,5,4-7 days
+bogazici,raw,no_duration,enrol1,64.29,2.96,18.27,5,8-14 days
+bogazici,raw,no_duration,enrol1,48.32,1.6,25.32,5,>14 days
+bogazici,raw,shape,enrol1,68.48,4.29,11.7,5,1-3 days
+bogazici,raw,shape,enrol1,50.0,2.82,24.18,5,4-7 days
+bogazici,raw,shape,enrol1,56.43,3.4,18.71,5,8-14 days
+bogazici,raw,shape,enrol1,43.78,2.24,26.38,5,>14 days
+bogazici,raw,speed,enrol1,24.24,7.04,29.33,5,1-3 days
+bogazici,raw,speed,enrol1,18.89,3.78,41.77,5,4-7 days
+bogazici,raw,speed,enrol1,25.24,11.33,35.52,5,8-14 days
+bogazici,raw,speed,enrol1,17.94,2.81,39.93,5,>14 days

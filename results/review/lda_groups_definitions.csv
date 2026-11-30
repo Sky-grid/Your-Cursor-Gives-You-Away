@@ -1,0 +1,15 @@
+dataset,features,n_features,columns
+findlater,all,33.0,mt_ms; log_mt; path_eff; peak_speed; mean_speed; t_peak; n_submoves; max_lateral; mean_lateral; overshoot; end_speed_sd; peak_accel; peak_decel; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7
+findlater,duration,2.0,mt_ms; log_mt
+findlater,speed,5.0,peak_speed; mean_speed; peak_accel; peak_decel; end_speed_sd
+findlater,endpoint,3.0,overshoot; mean_lateral; max_lateral
+findlater,shape,23.0,path_eff; t_peak; n_submoves; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7
+findlater,no_duration,31.0,path_eff; peak_speed; mean_speed; t_peak; n_submoves; max_lateral; mean_lateral; overshoot; end_speed_sd; peak_accel; peak_decel; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7
+findlater,dur_speed_endpoint,10.0,mt_ms; log_mt; peak_speed; mean_speed; peak_accel; peak_decel; end_speed_sd; overshoot; mean_lateral; max_lateral
+bogazici,all,37.0,mt_ms; log_mt; path_eff; peak_speed; mean_speed; t_peak; n_submoves; max_lateral; mean_lateral; overshoot; end_speed_sd; peak_accel; peak_decel; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7; dir_sin; dir_cos; is_pc; is_dd
+bogazici,duration,2.0,mt_ms; log_mt
+bogazici,speed,5.0,peak_speed; mean_speed; peak_accel; peak_decel; end_speed_sd
+bogazici,endpoint,2.0,dir_sin; dir_cos
+bogazici,shape,26.0,path_eff; t_peak; n_submoves; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7; overshoot; mean_lateral; max_lateral
+bogazici,no_duration,35.0,path_eff; peak_speed; mean_speed; t_peak; n_submoves; max_lateral; mean_lateral; overshoot; end_speed_sd; peak_accel; peak_decel; pause_frac; turn_mean; prof_0; prof_1; prof_2; prof_3; prof_4; prof_5; prof_6; prof_7; prof_8; prof_9; angle_0; angle_1; angle_2; angle_3; angle_4; angle_5; angle_6; angle_7; dir_sin; dir_cos; is_pc; is_dd
+bogazici,dur_speed_endpoint,9.0,mt_ms; log_mt; peak_speed; mean_speed; peak_accel; peak_decel; end_speed_sd; dir_sin; dir_cos
