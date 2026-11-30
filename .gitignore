@@ -1,0 +1,26 @@
+# Public repository: everything stays local unless it is whitelisted here.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/pyproject.toml
+!/uv.lock
+!/scripts/
+!/results/
+!/paper/
+/paper/*
+!/paper/make_paper_figures.py
+
+# Never published: raw data, caches, environments, third-party code, logs, per-probe or per-user Buffalo outputs
+__pycache__/
+*.pyc
+results/**/logs/
+results/**/*smoke*
+results/**/*.md
+results/**/*.txt
+results/**/*.log
+results/review/
+results/phase4/device_preds_*.csv
+results/phase4/device_rerun_*.csv
+results/data_stats/buffalo_logs.csv
+results/data_stats/event_rate_users.csv

@@ -1,0 +1,5 @@
+group,rows,users,age_min,age_max,age_median,mi_yes,mi_no,mi_missing,device_types
+all rows of the questionnaire file,782,735,18,83,35.5,227,555,0,DESKTOP=414;TOUCH=368
+desktop rows (questionnaire),414,414,18,83,43.0,197,217,0,DESKTOP=414
+analysed: desktop rows of users in trials.parquet,414,414,18,83,43.0,197,217,0,DESKTOP=414
+analysed: desktop rows of users in features_r60,414,414,18,83,43.0,197,217,0,DESKTOP=414

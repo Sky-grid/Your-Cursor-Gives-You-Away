@@ -1,0 +1,15 @@
+{
+  "train": [
+    "findlater"
+  ],
+  "eval": [
+    "findlater",
+    "sapimouse",
+    "dfl"
+  ],
+  "seed": 5,
+  "train_fraction": 0.6,
+  "epochs": 25,
+  "minutes": 1.8,
+  "torch": "2.11.0+cu128"
+}

@@ -1,0 +1,20 @@
+[project]
+name = "mouse-privacy"
+version = "0.1.0"
+description = "Re-identification risk and anonymization of mouse movement data"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=2,<3", "pandas>=2.2,<3", "polars>=1.30,<2", "pyarrow>=17",
+  "scikit-learn>=1.6,<2", "openpyxl>=3.1", "tqdm>=4.66", "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+gpu = ["torch>=2.8"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

@@ -1,0 +1,11 @@
+target,threshold,condition,R_within,best_on,best_measures
+1,41.5,down4,30.5,5,shape_dev mk_rho kin_rho ci_overlap_all preserved
+1,41.5,down2,17.131276440086168,0,
+1,41.5,down1,12.949373992139794,0,
+1,41.5,k2,31.2,2,path_dev speed_r
+1,41.5,k1,21.4,0,
+1,41.5,k0,9.81167236005094,0,
+2,20.75,down2,17.131276440086168,6,path_dev shape_dev speed_r mk_rho kin_rho preserved
+2,20.75,down1,12.949373992139794,1,ci_overlap_all
+2,20.75,k0,9.81167236005094,0,
+3,10.375,k0,9.81167236005094,7,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved

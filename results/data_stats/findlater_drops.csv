@@ -1,0 +1,6 @@
+task,trials,kept,kept_pct,drop_no_events,drop_few_samples,drop_no_amplitude,drop_no_movement,drop_zero_peak,features_r60_rows
+Crossing,22923,22442,97.9,0,481,0,0,0,22442
+Dragging,22988,22937,99.78,0,51,0,0,0,22937
+Pointing,22777,22497,98.77,22,257,0,1,0,22497
+Steering,22880,16720,73.08,0,6157,0,3,0,16720
+All,91568,84596,92.39,22,6946,0,4,0,84596

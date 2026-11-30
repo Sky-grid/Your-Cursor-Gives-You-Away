@@ -1,0 +1,8 @@
+dataset,source_cache,users,sessions,segments,per_session_median,per_session_min,per_session_max
+sapimouse,segments.parquet (features),119,242,28055,90.0,25,266
+sapimouse,"raw_segments_all.pkl (neural input, prior_attackers.free_raw)",119,242,28064,90.0,26,266
+sapimouse,raw_segments.pkl (privacy_free.py),119,242,28064,90.0,26,266
+dfl,segments.parquet (features),21,399,123412,399.0,1,400
+dfl,"raw_segments_all.pkl (neural input, prior_attackers.free_raw)",21,399,123552,400.0,1,400
+bogazici,raw_segments.pkl (neural input),19,190,71137,400.0,9,400
+buffalo,raw_segments.pkl (neural input),148,444,48298,105.0,3,400
