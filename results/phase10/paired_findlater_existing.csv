@@ -1,0 +1,24 @@
+direction,defense,R,R_hw,partner,partner_R,partner_R_hw,gap,matched,ours_better,ours_worse,tie,measures_ours_better,measures_ours_worse,note
+existing->ours,gauss16,53.7,,k4,44.1,,9.600000000000001,False,7.0,0.0,0.0,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,,
+existing->ours,jitter40,65.6,,k4,44.1,,21.499999999999993,False,2.0,5.0,0.0,path_dev speed_r,shape_dev mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,smooth400,71.3,,k4,44.1,,27.199999999999996,False,6.0,1.0,0.0,path_dev shape_dev speed_r mk_rho ci_overlap_all preserved,kin_rho,
+existing->ours,uniform_clock,82.5,,k4,44.1,,38.4,False,0.0,7.0,0.0,,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,blend075,78.0,,k4,44.1,,33.9,False,6.0,1.0,0.0,path_dev shape_dev speed_r mk_rho ci_overlap_all preserved,kin_rho,
+existing->ours,events_kept,72.08667443057405,3.207298270633765,k4,44.1,,27.98667443057405,False,7.0,0.0,0.0,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,,
+existing->ours,down8,46.2,,k4,44.1,,2.1000000000000014,False,0.0,7.0,0.0,,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,down4,30.49233017091752,2.1151020540702605,k2_down8,30.38560223082156,1.610535000426815,0.10672794009595776,True,1.0,6.0,0.0,speed_r,path_dev shape_dev mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,down2,17.178209903024484,1.4835156423425997,k0,9.81167236005094,1.254850285611251,7.3665375429735445,False,0.0,7.0,0.0,,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,down1,12.949373992139794,0.7377391667084697,k0,9.81167236005094,1.254850285611251,3.137701632088854,False,0.0,7.0,0.0,,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,down7,44.85753577643416,2.2427957247037207,k4,44.1,,0.7575357764341604,True,3.0,4.0,0.0,path_dev shape_dev speed_r,mk_rho kin_rho ci_overlap_all preserved,
+existing->ours,down6,41.515801612844825,1.2865850834755823,k4_down8,40.82411421146082,1.7866423524796688,0.6916874013840086,True,0.0,6.0,1.0,,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all,
+ours->existing,k4,44.1,,down6,41.515801612844825,1.2865850834755823,2.584198387155176,False,3.0,4.0,0.0,path_dev shape_dev speed_r,mk_rho kin_rho ci_overlap_all preserved,
+ours->existing,k2,33.4449235134413,1.244168522310268,down4,30.49233017091752,2.1151020540702605,2.952593342523784,False,2.0,5.0,0.0,path_dev speed_r,shape_dev mk_rho kin_rho ci_overlap_all preserved,
+ours->existing,k1,21.353353214738075,1.7442971258538529,down2,17.178209903024484,1.4835156423425997,4.17514331171359,False,1.0,6.0,0.0,speed_r,path_dev shape_dev mk_rho kin_rho ci_overlap_all preserved,
+ours->existing,k0,9.81167236005094,1.254850285611251,,,,,False,,,,,,no partner at or below this risk
+ours->existing,k4_down8,40.82411421146082,1.7866423524796688,down4,30.49233017091752,2.1151020540702605,10.331784040543297,False,5.0,2.0,0.0,path_dev shape_dev speed_r mk_rho preserved,kin_rho ci_overlap_all,
+ours->existing,k2_down8,30.38560223082156,1.610535000426815,down2,17.178209903024484,1.4835156423425997,13.207392327797077,False,7.0,0.0,0.0,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,,
+ours->existing,k4_down4,27.73357333180872,1.6377563250039386,down2,17.178209903024484,1.4835156423425997,10.555363428784236,False,7.0,0.0,0.0,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,,
+ours->existing,k2_down4,26.43774912823481,2.390468649229621,down2,17.178209903024484,1.4835156423425997,9.259539225210325,False,7.0,0.0,0.0,path_dev shape_dev speed_r mk_rho kin_rho ci_overlap_all preserved,,
+ours->existing,tol_e0_d0.2_s0.075,7.595633395406851,1.07428514903152,,,,,False,,,,,,no partner at or below this risk
+ours->existing,tol_e0_d0_s0.075,8.02334468301467,1.13468155180538,,,,,False,,,,,,no partner at or below this risk
+ours->existing,tol_e0_d0.3_s0,7.66967005082009,0.9127010489918,,,,,False,,,,,,no partner at or below this risk

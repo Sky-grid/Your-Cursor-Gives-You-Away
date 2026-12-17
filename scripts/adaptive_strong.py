@@ -35,9 +35,14 @@ Usage: uv run python -I scripts/adaptive_strong.py --seed N
        uv run python -I scripts/adaptive_strong.py --seed N --conditions canonical_dst:2 downsample_low:2 --tag strong2
        uv run python -I scripts/adaptive_strong.py --seed N --conditions canonical_events_pauses:50 --tag pauses
        uv run python -I scripts/adaptive_strong.py --smoke [--conditions ...]
+Phase 10 stage 2 (2026-12-05): tolerance canonicalization points are named tol_e{se}_d{sd}_s{ss} in --conditions
+(tol_canon.tol_release, drawn with the split seed as in tol_canon.py; recorded as method = the name, strength 0), and
+--attackers runs only the named attackers (default: all five, as before), e.g. the adaptive FCN alone:
+       uv run python -I scripts/adaptive_strong.py --seed 6 --conditions canonical:1 tol_e0_d0.3_s0 --attackers fcn --tag tolfcn
 """
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
@@ -68,6 +73,8 @@ EVENT_DRIVEN = {"canonical_events_pauses"}  # one point per input event, times r
 SMOKE_USERS = 24
 SMOKE_BUDGETS = [(25, 1)]
 SMOKE_CONDITIONS = [("canonical_events_pauses", 50.0)]
+ATTACKERS = ["neural_static", "neural", "neural_x2", "fcn_static", "fcn"]
+TOL = re.compile(r"tol_e([\d.]+)_d([\d.]+)_s([\d.]+)$")  # Phase 10 tolerance canonicalization (tol_canon.py)
 
 
 def sparse(t: np.ndarray) -> bool:
@@ -90,6 +97,8 @@ def condition(spec: str) -> tuple[str, float]:
     method, _, strength = spec.partition(":")
     if method == "none":
         return "none", 0.0
+    if TOL.match(spec):
+        return spec, 0.0
     if method not in METHODS:
         raise argparse.ArgumentTypeError(f"unknown method {method!r} (anonymize.METHODS)")
     try:
@@ -143,11 +152,14 @@ def main() -> None:
                         help="allow a tagged run to replace an existing output file")
     parser.add_argument("--smoke", action="store_true",
                         help="tiny end-to-end check (24 users, 1 epoch, k = 25); *_smoke_* output")
+    parser.add_argument("--attackers", nargs="+", choices=ATTACKERS, default=ATTACKERS,
+                        help="train and evaluate only these attackers (default: all; other than all needs --tag)")
     args = parser.parse_args()
+    want = set(args.attackers)
     conditions = args.conditions or (SMOKE_CONDITIONS if args.smoke else DEFENSES)
     custom = bool(args.tag or args.smoke)
-    if not custom and conditions != DEFENSES:
-        parser.error("conditions other than the default need --tag "
+    if not custom and (conditions != DEFENSES or want != set(ATTACKERS)):
+        parser.error("conditions or attackers other than the default need --tag "
                      "(the untagged output holds the original run)")
     stem = "adaptive_strong" + (f"_{args.tag}" if args.tag else "") + ("_smoke" if args.smoke else "")
     out_path = OUT / f"{stem}_seed{args.seed}.csv"
@@ -174,10 +186,14 @@ def main() -> None:
     labels = meta.user.to_numpy()
 
     rx, rl, rok = to_sequences(raw)
-    static_neural = train_neural(rx, rl, labels, is_train & rok, device, args.seed, epochs)
+    has_none = ("none", 0.0) in conditions  # under "none" the adaptive attackers are the static ones
+    static_neural = static_fcn = None
+    if "neural_static" in want or (has_none and "neural" in want):
+        static_neural = train_neural(rx, rl, labels, is_train & rok, device, args.seed, epochs)
     raw_fcn_moves = for_fcn(raw)
-    static_fcn = train_fcn(diffs(raw_fcn_moves), meta, train_users, device, args.seed,
-                           epochs=fcn_epochs)
+    if "fcn_static" in want or (has_none and "fcn" in want):
+        static_fcn = train_fcn(diffs(raw_fcn_moves), meta, train_users, device, args.seed,
+                               epochs=fcn_epochs)
     if custom:
         n_sparse = sum(bool(sparse(t)) for t, _x, _y in raw)
         print(f"  FCN input, raw: {n_sparse} of {len(raw)} movements interpolated to 60 Hz", flush=True)
@@ -186,7 +202,12 @@ def main() -> None:
     for method, strength in conditions:
         started = time.time()
         rng = np.random.default_rng(args.seed)
-        moves = raw if method == "none" else [apply(method, strength, t, x, y, rng) for t, x, y in raw]
+        tol = TOL.match(method)
+        if tol:
+            from tol_canon import tol_release  # noqa: PLC0415
+            moves = tol_release(raw, meta.session.to_numpy(), *(float(v) for v in tol.groups()), seed=args.seed)
+        else:
+            moves = raw if method == "none" else [apply(method, strength, t, x, y, rng) for t, x, y in raw]
         x, length, ok = to_sequences(moves)
         index = np.flatnonzero(ok)
         seq_meta = meta.loc[index].reset_index(drop=True)  # row i <-> embedding i
@@ -208,19 +229,26 @@ def main() -> None:
                 return s.users, s
             return make
 
-        attackers = {"neural_static": (neural(static_neural), seq_meta),
-                     "fcn_static": (fcn(static_fcn), meta)}
+        attackers = {}
+
+        def build(name, make):  # only the attackers asked for (--attackers); with all of them, as before
+            if name in want:
+                attackers[name] = make()
+
+        build("neural_static", lambda: (neural(static_neural), seq_meta))
+        build("fcn_static", lambda: (fcn(static_fcn), meta))
         if method == "none":
-            attackers |= {"neural": attackers["neural_static"], "fcn": attackers["fcn_static"]}
-            attackers["neural_x2"] = (neural(train_neural(x, length, labels, is_train & ok, device,
-                                                          args.seed, 2 * epochs)), seq_meta)
+            build("neural", lambda: attackers.get("neural_static") or (neural(static_neural), seq_meta))
+            build("fcn", lambda: attackers.get("fcn_static") or (fcn(static_fcn), meta))
+            build("neural_x2", lambda: (neural(train_neural(x, length, labels, is_train & ok, device,
+                                                            args.seed, 2 * epochs)), seq_meta))
         else:
-            attackers["neural"] = (neural(train_neural(x, length, labels, is_train & ok, device,
-                                                       args.seed, epochs)), seq_meta)
-            attackers["neural_x2"] = (neural(train_neural(x, length, labels, is_train & ok, device,
-                                                          args.seed, 2 * epochs)), seq_meta)
-            attackers["fcn"] = (fcn(train_fcn(d, meta, train_users, device, args.seed,
-                                              epochs=fcn_epochs)), meta)
+            build("neural", lambda: (neural(train_neural(x, length, labels, is_train & ok, device,
+                                                         args.seed, epochs)), seq_meta))
+            build("neural_x2", lambda: (neural(train_neural(x, length, labels, is_train & ok, device,
+                                                            args.seed, 2 * epochs)), seq_meta))
+            build("fcn", lambda: (fcn(train_fcn(d, meta, train_users, device, args.seed,
+                                                epochs=fcn_epochs)), meta))
         for name, (scorer_for, rows) in attackers.items():
             for r in evaluate(scorer_for, rows, eval_users, args.seed, budgets):
                 records.append(r | {"method": method, "strength": strength, "attacker": name,

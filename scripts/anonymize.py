@@ -223,6 +223,127 @@ def ds4_duration_quant(t: np.ndarray, x: np.ndarray, y: np.ndarray, q: float,
     return downsample(*duration_quant(t, x, y, q, rng), 4.0, rng)
 
 
+# ---- Published protection methods re-implemented as baselines (user approval 2026-12-05, "후보 5개 전부";
+# sources and the choices made where a source is ambiguous: reports/마우스 움직임 보호 선행 연구.md).
+
+def mousefaker(t: np.ndarray, x: np.ndarray, y: np.ndarray, sigma_max: float,
+               rng: np.random.Generator) -> Movement:
+    """Fake-point injection of Leiva, Arapakis & Iordanou (CHIIR 2021; the MouseFaker extension).
+
+    After every real event except the last, one fake event is inserted within a radius sigma of the real point
+    (magnitude uniform in [0, sigma], direction uniform; the paper describes both N(0, sigma) and "ranges randomly
+    from 0 to sigma") at a time strictly between this event and the next. The real events are kept, so start,
+    end and duration are kept. sigma ~ U(0, sigma_max) per movement, as in the paper's re-training setting
+    (U(0, 1) px). Coordinates are kept non-negative. Every other event of the release is a real one: an attacker
+    who knows the scheme recovers the raw movement exactly (release[0::2]).
+    """
+    n = len(t)
+    if n < 2:
+        return t, x, y
+    sigma = rng.uniform(0.0, sigma_max)
+    radius = rng.uniform(0.0, sigma, n - 1)
+    angle = rng.uniform(0.0, 2 * np.pi, n - 1)
+    u = rng.uniform(np.nextafter(0.0, 1.0), 1.0, n - 1)
+    out_t, out_x, out_y = (np.empty(2 * n - 1) for _ in range(3))
+    out_t[0::2], out_x[0::2], out_y[0::2] = t, x, y
+    out_t[1::2] = t[:-1] + u * np.diff(t)
+    out_x[1::2] = np.maximum(x[:-1] + radius * np.cos(angle), 0.0)
+    out_y[1::2] = np.maximum(y[:-1] + radius * np.sin(angle), 0.0)
+    return out_t, out_x, out_y
+
+
+def kloak(t: np.ndarray, x: np.ndarray, y: np.ndarray, max_delay: float,
+          rng: np.random.Generator) -> Movement:
+    """kloak-style release (Monaco & Tappert 2016; vmonaco/kloak and the Whonix fork, default max delay 100 ms).
+
+    Each event is released after a delay U(0, max_delay) ms; a release never precedes the previous one (kloak
+    raises the lower bound to keep the order), and events released at the same instant are merged into one jump
+    to the last of their positions (the Whonix fork merges small pointer moves into a few jumps; its exact rule is
+    not documented, this is our reading). The release clock is shifted so the first event keeps t[0], as for the
+    other methods; the last position is kept, the duration changes.
+    """
+    release = np.maximum.accumulate(t + rng.uniform(0.0, max_delay, len(t)))
+    keep = np.append(release[1:] != release[:-1], True)
+    return release[keep] - release[keep][0] + t[0], x[keep], y[keep]
+
+
+def _subset(t: np.ndarray, x: np.ndarray, y: np.ndarray, keep: np.ndarray) -> Movement:
+    keep = keep.copy()
+    keep[[0, -1]] = True  # the first and last points are always kept
+    return t[keep], x[keep], y[keep]
+
+
+def rsl(t: np.ndarray, x: np.ndarray, y: np.ndarray, m: float,
+        rng: np.random.Generator) -> Movement:
+    """Leiva & Huang (2015) RSL: keep every m-th point by index (original times), plus the last."""
+    del rng
+    keep = np.zeros(len(t), dtype=bool)
+    keep[::int(m)] = True
+    return _subset(t, x, y, keep)
+
+
+def rsn(t: np.ndarray, x: np.ndarray, y: np.ndarray, m: float,
+        rng: np.random.Generator) -> Movement:
+    """Leiva & Huang (2015) RSN: keep about len/m original points evenly spaced in arc length (the point at or
+    after each of ceil(len/m) equally spaced path distances), plus the first and last."""
+    del rng
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+    keep = np.zeros(len(t), dtype=bool)
+    if s[-1] > 0:
+        targets = np.linspace(0.0, s[-1], max(2, int(np.ceil(len(t) / m))))
+        keep[np.minimum(np.searchsorted(s, targets, side="left"), len(t) - 1)] = True
+    return _subset(t, x, y, keep)
+
+
+def idt(t: np.ndarray, x: np.ndarray, y: np.ndarray, d_px: float,
+        rng: np.random.Generator) -> Movement:
+    """Leiva & Huang (2015) IDT: keep a point only if it is more than d_px from the previously kept point."""
+    del rng
+    keep = np.zeros(len(t), dtype=bool)
+    lx, ly = x[0], y[0]
+    for i in range(1, len(t)):
+        if np.hypot(x[i] - lx, y[i] - ly) > d_px:
+            keep[i], lx, ly = True, x[i], y[i]
+    return _subset(t, x, y, keep)
+
+
+def pbp(t: np.ndarray, x: np.ndarray, y: np.ndarray, gap_ms: float,
+        rng: np.random.Generator) -> Movement:
+    """Leiva & Huang (2015) PBP: keep a point when the time gap to the previous point exceeds gap_ms."""
+    del rng
+    keep = np.zeros(len(t), dtype=bool)
+    keep[1:] = np.diff(t) > gap_ms
+    return _subset(t, x, y, keep)
+
+
+def dft_trunc(t: np.ndarray, x: np.ndarray, y: np.ndarray, harmonics: float,
+              rng: np.random.Generator) -> Movement:
+    """Fourier truncation without noise (the transform of Rastogi & Nath 2010 / Bozkir et al. 2021 FPA, here on
+    the raw trajectory): on a uniform 60 Hz clock (as canonical), keep the DC term and the first `harmonics` DFT
+    coefficients of x(t) and y(t), zero the others and invert. No boundary condition: start and end are not kept,
+    unlike canonical_dst, which keeps the minimum-jerk path and truncates only the residual in a sine basis."""
+    del rng
+    grid, gx, gy = canonical(t, x, y, 0.0, np.random.default_rng(0))  # 60 Hz clock only
+    k = int(harmonics)
+    fx, fy = np.fft.rfft(gx), np.fft.rfft(gy)
+    fx[k + 1:], fy[k + 1:] = 0, 0
+    return grid, np.fft.irfft(fx, len(grid)), np.fft.irfft(fy, len(grid))
+
+
+def const_speed(t: np.ndarray, x: np.ndarray, y: np.ndarray, eps_px: float,
+                rng: np.random.Generator) -> Movement:
+    """Constant-speed resampling after Promesse (Primault et al. 2015): resample the path every eps_px of arc
+    length and spread the timestamps uniformly over the original duration. Unlike Promesse, the first and last
+    points are kept (a pointing movement needs them). Geometry stays; the velocity profile goes."""
+    del rng
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+    if len(t) < 2 or s[-1] <= 0:
+        return t, x, y
+    targets = np.arange(0.0, s[-1], eps_px)
+    targets = np.append(targets, s[-1]) if targets[-1] < s[-1] else targets
+    return np.linspace(t[0], t[-1], len(targets)), np.interp(targets, s, x), np.interp(targets, s, y)
+
+
 METHODS: dict[str, Callable[..., Movement]] = {
     "gauss": gauss, "jitter": jitter, "downsample": downsample, "smooth": smooth,
     "canonical": canonical, "canonical_events": canonical_events,
@@ -231,6 +352,23 @@ METHODS: dict[str, Callable[..., Movement]] = {
     "downsample_low": downsample, "uniform_clock": uniform_clock, "combo": combo,
     "time_warp": time_warp, "duration_quant": duration_quant,
     "ds4_time_warp": ds4_time_warp, "ds4_duration_quant": ds4_duration_quant,
+    "mousefaker": mousefaker, "kloak": kloak, "rsl": rsl, "rsn": rsn, "idt": idt, "pbp": pbp,
+    "dft_trunc": dft_trunc, "const_speed": const_speed,
+}
+PRIOR_RANDOM = {"mousefaker", "kloak"}  # published baselines that draw noise (re-drawn per split seed)
+# Their scorecard names and levels (2026-12-05). mousefaker: sigma_max 1 px (the paper's re-training setting) and
+# 16 px (our extension, = gauss16); kloak: max delay 50, 100 (default) and 200 ms; the compression methods at the
+# kept fractions 1/4 and 1/16 of the points (Leiva & Huang calibrate by compression ratio; on the Findlater windows
+# rsl keeps 0.266 / 0.082, rsn 0.251 / 0.070, idt 15.8 px / 117 px keeps 0.250 / 0.0625, pbp 16 ms / 32 ms keeps
+# 0.266 / 0.062; the event intervals are whole ms, so pbp cannot hit 1/4 exactly); dft_trunc with 6, 4, 2, 1
+# harmonics (as canonical_dst K); const_speed every 2 px and 16 px.
+PRIOR: dict[str, tuple[str, float]] = {
+    "mousefaker1": ("mousefaker", 1.0), "mousefaker16": ("mousefaker", 16.0),
+    "kloak50": ("kloak", 50.0), "kloak100": ("kloak", 100.0), "kloak200": ("kloak", 200.0),
+    "rsl4": ("rsl", 4.0), "rsl16": ("rsl", 16.0), "rsn4": ("rsn", 4.0), "rsn16": ("rsn", 16.0),
+    "idt4": ("idt", 15.8), "idt16": ("idt", 117.0), "pbp4": ("pbp", 16.0), "pbp16": ("pbp", 32.0),
+    "dft6": ("dft_trunc", 6.0), "dft4": ("dft_trunc", 4.0), "dft2": ("dft_trunc", 2.0), "dft1": ("dft_trunc", 1.0),
+    "cspeed2": ("const_speed", 2.0), "cspeed16": ("const_speed", 16.0),
 }
 
 

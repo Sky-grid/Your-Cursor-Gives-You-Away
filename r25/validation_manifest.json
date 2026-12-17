@@ -1,0 +1,16 @@
+{
+  "version": "three-1.0",
+  "base_manifest_sha256": "81e32f3c135e698a103eba0180b7e2eac9957b785ef4434c95d211b11518ae02",
+  "private_inputs_digest": "d053c5f567202f7da7f1835b00b8ab9dac51ec93fd4c415b01ad116cbb1d3b72",
+  "r25_sha256": "b0e62018cc7de734766ad8a87b1bb2d20736b1c5461cddff1603be283c9ad535",
+  "sensitivity_code": {
+    "run_all.py": "5b24b36691ac29eb49983da5ecd707e8fd0b2bf7b01915b70cc072abeef99d92",
+    "validation/analysis.py": "b613618c693ab5e66386b302463b8a37bf08e0ff53c1814f797abbd175e37bf6",
+    "validation/report.py": "2a90494db65a3171010ccd725d396fb072e7ffa545915c9a6f0de2296d9806b0"
+  },
+  "python": "3.12.10",
+  "bootstrap_replicates": 5000,
+  "bootstrap_seed": 20261215,
+  "paired_unit": "evaluation participant",
+  "scope": "six core conditions"
+}

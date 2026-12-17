@@ -1,0 +1,20 @@
+3.13.3 (v3.13.3:6280bb54784, Apr  8 2025, 10:47:54) [Clang 15.0.0 (clang-1500.3.9.4)]
+macOS-26.5.2-arm64-arm-64bit-Mach-O
+Apple M4, MPS (PyTorch), CPU (classical models)
+numpy==2.4.0
+scipy==1.16.3
+scikit-learn==1.8.0
+threadpoolctl==3.6.0
+torch==2.12.0
+PDF sha256 10ed52f453ee60f03e533a8b3872c9632bc52906e90190795d8837f533bf58ae
+Source SHA256
+Cursor Dataset/mouseandtouchinput-master.zip 30f96af575bc097f581f629159c2d2e17a15d6607ce07c247528711f8d4bc019
+scripts/anonymize.py 69f40e0af8a691b5a320f400b4cc42d6e00e41d215c1219e37824753a1fdb07d
+scripts/metric_attack.py ae49f8641f80be95b8ecd894306c2228f0457813b586f2f19a1b5975a0c206ca
+scripts/prior_attackers.py afb454b243da15bc6e527e657f4f9ba19b0032d98c65fa178bae9109bacc4ac2
+scripts/sequences.py 45fa48237d7640021854ce3bacde10ecba7ee1e15baf6c3ac8b25fa7fd5074ab
+scripts/adaptive_strong.py 5ca951d855a7417a96f677500577862695c2dbe03783a8d458215951e34c5adb
+scripts/adaptive_lda_ccs.py 6a0a712b42c4a6a136f1e8fe2e780cb287a753538b531551805268997af25bf0
+scripts/privacy_utility.py fc53ef7cd17689847e314cdb80f812455c51f89f5b439e40a6c5703efbf05b7b
+audit/features.py 96559f5c78b6aa4d2becee92094f898da45dc7c04fa40af005b361ec9b1238c8
+audit/anonymize.py 4fde70484e5f136a79bf7986098ef49f0cd6a6a97fe50379e39c1c3fd44b278a

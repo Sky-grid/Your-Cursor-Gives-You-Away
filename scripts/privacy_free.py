@@ -12,10 +12,17 @@ Utility on held-out users (anonymized vs raw segments):
                             LDA trained on training users
 
 Usage: uv run python -I scripts/privacy_free.py [--seed 1]
+2026-12-05 (Phase 10 gaps): --conditions takes other method:strength specs and tolerance-canonicalization names
+tol_e{se}_d{sd}_s{ss} (tol_canon.tol_release with the seed; Findlater sessions are its blocks, a SapiMouse session is
+one recording file); it needs --tag and writes privacy_free_sapimouse_{tag}_seed{N}.csv, never overwriting. When none:0
+is not among the conditions, the static encoder is still trained on raw data (not evaluated). Without the new options
+the run is as before.
+       uv run python -I scripts/privacy_free.py --seed 1 --conditions downsample_low:2 combo:1 tol_e0_d0_s0.075 --tag p10
 """
 
 import argparse
 import pickle
+import re
 import sys
 from pathlib import Path
 
@@ -45,6 +52,7 @@ CONFIGS = [("none", 0.0), ("downsample", 8.0), ("downsample", 4.0), ("canonical"
            ("canonical_events", 1.0)]
 K, REPEATS, MAX_PER_SESSION, SEED = 25, 3, 400, 20261009
 KIN = ["peak_speed", "n_submoves", "max_lateral", "path_eff"]
+TOL = re.compile(r"tol_e([\d.]+)_d([\d.]+)_s([\d.]+)$")  # Phase 10 tolerance canonicalization (tol_canon.py)
 
 
 def sapimouse_segments() -> tuple[list, pd.DataFrame]:
@@ -95,7 +103,20 @@ def kinematics(moves: list) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--conditions", nargs="+", default=None,
+                        help="method:strength specs or tol_e{se}_d{sd}_s{ss} names (default: CONFIGS); needs --tag")
+    parser.add_argument("--tag", default="", help="output privacy_free_sapimouse_{tag}_seed{N}.csv")
     args = parser.parse_args()
+    configs = CONFIGS
+    if args.conditions:
+        if not args.tag:
+            parser.error("--conditions needs --tag (the untagged output holds the original run)")
+        configs = [(c, 0.0) if TOL.match(c) else (c.partition(":")[0], float(c.partition(":")[2]))
+                   for c in args.conditions]
+    stem = f"privacy_free_sapimouse_{args.tag}" if args.tag else "privacy_free_sapimouse"
+    out_path = OUT / f"{stem}_seed{args.seed}.csv"
+    if args.tag and out_path.exists():
+        parser.error(f"{out_path.name} exists; choose another --tag")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     f_raw, f_meta = windows()
     s_raw, s_meta = sapimouse_segments()
@@ -108,11 +129,24 @@ def main() -> None:
     raw_end = np.array([[x[-1], y[-1]] for _t, x, y in s_raw])
     raw_mt = np.array([t[-1] - t[0] for t, _x, _y in s_raw])
     static = None
+    is_train_all = np.concatenate([f_train, s_train])
+    if ("none", 0.0) not in configs:  # the static attacker: the encoder trained on raw data, as in the default run
+        fx, fl, fok = to_sequences(f_raw)
+        sx, sl, sok = to_sequences(s_raw)
+        x, length, ok = np.concatenate([fx, sx]), np.concatenate([fl, sl]), np.concatenate([fok, sok])
+        static = train(x[is_train_all & ok], length[is_train_all & ok], labels[is_train_all & ok], device, args.seed)
     records = []
-    for method, strength in CONFIGS:
+    for method, strength in configs:
         rng = np.random.default_rng(args.seed)
-        f_moves = [apply(method, strength, t, x, y, rng) for t, x, y in f_raw]
-        s_moves = [apply(method, strength, t, x, y, rng) for t, x, y in s_raw]
+        tol = TOL.match(method)
+        if tol:
+            from tol_canon import tol_release  # noqa: PLC0415
+            params = [float(v) for v in tol.groups()]
+            f_moves = tol_release(f_raw, f_meta.session.to_numpy(), *params, seed=args.seed)
+            s_moves = tol_release(s_raw, s_meta.session.to_numpy(), *params, seed=args.seed)
+        else:
+            f_moves = [apply(method, strength, t, x, y, rng) for t, x, y in f_raw]
+            s_moves = [apply(method, strength, t, x, y, rng) for t, x, y in s_raw]
         fx, fl, fok = to_sequences(f_moves)
         sx, sl, sok = to_sequences(s_moves)
         x, length = np.concatenate([fx, sx]), np.concatenate([fl, sl])
@@ -151,7 +185,7 @@ def main() -> None:
         result["kind_acc"] = float(lda.score(feats.loc[held, columns].to_numpy(), s_meta.kind[held]))
         records.append(result)
         OUT.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(records).to_csv(OUT / f"privacy_free_sapimouse_seed{args.seed}.csv", index=False)
+        pd.DataFrame(records).to_csv(out_path, index=False)
         print({k: (round(v, 3) if isinstance(v, float) else v) for k, v in result.items()}, flush=True)
 
 

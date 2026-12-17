@@ -56,7 +56,7 @@ import pandas as pd  # noqa: E402
 from scipy.spatial.distance import cdist  # noqa: E402
 from scipy.stats import spearmanr  # noqa: E402
 
-from anonymize import COMBOS, apply  # noqa: E402
+from anonymize import COMBOS, PRIOR, apply  # noqa: E402
 from attr_session_norm import released  # noqa: E402
 from privacy_utility import windows  # noqa: E402
 
@@ -81,6 +81,9 @@ CONDITIONS = {  # scorecard name (as in attacker_max.csv) -> (method, strength)
 }
 # Combination defenses, selectable by name but not in the default list (k4_down8, k2_down8, k4_down4, k2_down4).
 EXTRA = {f"k{terms}_down{hz:g}": ("combo", float(index)) for index, (terms, hz) in COMBOS.items()}
+# Downsampling between 8 and 4 Hz (2026-12-01, mid-rate runs), also only when named: down7, down6.
+EXTRA |= {"down7": ("downsample", 7.0), "down6": ("downsample", 6.0)}
+EXTRA |= PRIOR  # published baselines (anonymize.PRIOR, 2026-12-05)
 SMOKE_SAMPLE = 500
 
 

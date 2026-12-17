@@ -25,6 +25,14 @@ the probe session, so each session gives several probes.
 Results are reported for all users and split by keyboard condition (same / switched).
 
 Usage: uv run python -I scripts/buffalo.py --seed N [--defenses none:0 canonical:1 ...] [--tag T]
+Phase 10 stage 2 (2026-12-05): --defenses also takes tolerance-canonicalization points tol_e{se}_d{sd}_s{ss}
+(tol_canon.tol_release with the split seed; recorded as method = the name, strength 0). Findlater sessions are its
+blocks (as in tol_canon.py); a Buffalo session is one of the three recording sessions (meta.session; probes are chunks
+of it). An existing output file is no longer overwritten (choose another --tag), e.g.
+       uv run python -I scripts/buffalo.py --seed 1 --defenses tol_e0_d0_s0.075 --tag tol
+2026-12-06 (RUN_PROMPT_1206 run 3): --attackers picks the attackers (default neural fcn lda, the output of earlier
+commands is unchanged) and adds the adaptive CCS 2011 multi-class SVM, ccs2011_mcsvm (ccs_prepare), e.g.
+       uv run python -I scripts/buffalo.py --seed 1 --defenses canonical:1 --attackers ccs2011_mcsvm --tag ccs
 """
 
 import argparse
@@ -63,6 +71,7 @@ PER_SESSION, K, REPEATS, SEED_SEGMENTS = 400, 25, 3, 20261013
 LINE = re.compile(r"^(\d{15,})\s*\|[^|]*\|\s*(Mouse Coordinates|Left|Right)\s*\|\s*([^|]*)$")
 TICKS_PER_MS = 10_000
 DOTNET_EPOCH_US = 62_135_596_800 * 10**6
+TOL = re.compile(r"tol_e([\d.]+)_d([\d.]+)_s([\d.]+)$")  # Phase 10 tolerance canonicalization (tol_canon.py)
 
 
 def read_log(path: Path) -> pd.DataFrame:
@@ -148,32 +157,85 @@ def features(moves: list, meta: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     return prepare_segments(feats.drop(columns=["kind"]))
 
 
-def run_condition(method: str, strength: float, seed: int, device: str, fl_raw: list, fl_meta: pd.DataFrame,
-                  train_users: set, b_raw: list, b_meta: pd.DataFrame) -> list[dict]:
+DEFAULT_ATTACKERS = ("neural", "fcn", "lda")
+ATTACKERS = (*DEFAULT_ATTACKERS, "ccs2011_mcsvm")  # CCS: option added 2026-12-06 (RUN_PROMPT_1206 run 3)
+
+
+def ccs_prepare(fl_moves: list, fl_meta: pd.DataFrame, train_users: set, b_moves: list, seed: int):
+    """Adaptive CCS 2011 multi-class SVM for the long-term data (option added 2026-12-06, RUN_PROMPT_1206 run 3).
+
+    Taken from adaptive_lda_ccs.py (same functions of prior_attackers.py): angle metrics of the released movements as
+    recorded (no 60 Hz resampling); 40 background blocks per anonymized Findlater training user, feature scaling and
+    C/gamma tuning (tune_svm) on them, one generator seeded with the split for both; the multi-class RBF-SVM
+    (CcsMulticlassScorer, at most MAX_GALLERY_BLOCKS blocks of BLOCK movements per user) is fitted on the gallery;
+    probes are scored with link_ccs_batched (the same result as metric_attack.link, one decision call).
+    Choices not dictated by adaptive_lda_ccs.py (it has no long-term data):
+      - background, scaling and tuning use the anonymized Findlater training users of the split, as the neural
+        encoder and the FCN of this runner do and as prior_attackers.py does for the free-form datasets (every
+        long-term user is enrolled, so there are no long-term training users);
+      - the gallery and probe rows are the ones the other attackers of this runner use (rows valid for LDA too);
+      - protocols, k and repeats are this runner's.
+    Returns make(gallery) -> (users, run(probes, k, rng) -> link result)."""
+    from sklearn.preprocessing import StandardScaler  # noqa: PLC0415
+
+    from adaptive_lda_ccs import link_ccs_batched  # noqa: PLC0415
+    from prior_attackers import CcsMulticlassScorer, angle_metrics, blocks_of, tune_svm  # noqa: PLC0415
+
     rng = np.random.default_rng(seed)
-    if method == "none":
+    f_metrics = {i: angle_metrics(*fl_moves[i]) for i in fl_meta.index[fl_meta.user.isin(train_users)]}
+    background, owners = [], []
+    for u in sorted(train_users):
+        b = blocks_of(fl_meta.index[fl_meta.user == u].to_numpy(), f_metrics, rng, 40)
+        background.append(b)
+        owners += [u] * len(b)
+    background, owners = np.vstack(background), np.array(owners)
+    scaler = StandardScaler().fit(background)
+    params = tune_svm(scaler.transform(background), owners, rng)
+    b_metrics = [angle_metrics(t, x, y) for t, x, y in b_moves]
+
+    def make(gallery: pd.DataFrame):
+        scorer = CcsMulticlassScorer(b_metrics, gallery, params, scaler, np.random.default_rng(seed))
+        return scorer.users, (lambda probes, k, r: link_ccs_batched(scorer, probes, k, r))
+    return make
+
+
+def run_condition(method: str, strength: float, seed: int, device: str, fl_raw: list, fl_meta: pd.DataFrame,
+                  train_users: set, b_raw: list, b_meta: pd.DataFrame,
+                  wanted: tuple = DEFAULT_ATTACKERS) -> list[dict]:
+    rng = np.random.default_rng(seed)
+    tol = TOL.match(method)
+    if tol:
+        from tol_canon import tol_release  # noqa: PLC0415
+        params = [float(v) for v in tol.groups()]
+        fl_moves = tol_release(fl_raw, fl_meta.session.to_numpy(), *params, seed=seed)
+        b_moves = tol_release(b_raw, b_meta.session.to_numpy(), *params, seed=seed)
+    elif method == "none":
         fl_moves, b_moves = fl_raw, b_raw
     else:
         fl_moves = [apply(method, strength, t, x, y, rng) for t, x, y in fl_raw]
         b_moves = [apply(method, strength, t, x, y, rng) for t, x, y in b_raw]
-    # attackers learn from (anonymized) Findlater training users
-    fx, fl, fok = to_sequences(fl_moves)
-    mask = fl_meta.user.isin(train_users).to_numpy() & fok
-    neural = train(fx[mask], fl[mask], fl_meta.user.to_numpy()[mask], device, seed)
-    fcn = train_fcn(diffs(for_fcn(fl_moves)), fl_meta, train_users, device, seed)
-
+    # attackers learn from (anonymized) Findlater training users; only the attackers asked for are built
+    # (default: neural, FCN and LDA, as before 2026-12-06)
     x, length, ok = to_sequences(b_moves)
-    z = np.zeros((len(b_moves), 128), dtype=np.float32)
-    z[ok] = embed(neural, x[ok], length[ok], device)
-    d = diffs(for_fcn(b_moves))
+    attackers = {}
+    if "neural" in wanted:
+        fx, fl, fok = to_sequences(fl_moves)
+        mask = fl_meta.user.isin(train_users).to_numpy() & fok
+        neural = train(fx[mask], fl[mask], fl_meta.user.to_numpy()[mask], device, seed)
+        z = np.zeros((len(b_moves), 128), dtype=np.float32)
+        z[ok] = embed(neural, x[ok], length[ok], device)
+        attackers["neural"] = lambda g: neural_scorer(z, g)
+    if "fcn" in wanted:
+        fcn = train_fcn(diffs(for_fcn(fl_moves)), fl_meta, train_users, device, seed)
+        d = diffs(for_fcn(b_moves))
+        attackers["fcn"] = lambda g: (lambda s: (s.users, s))(FcnScorer(fcn, d, g, device))
     feats, columns = features(b_moves, b_meta)
     valid = ok & feats[columns].notna().all(axis=1).to_numpy()
     rows = b_meta[valid].copy()
-    attackers = {
-        "neural": lambda g: neural_scorer(z, g),
-        "fcn": lambda g: (lambda s: (s.users, s))(FcnScorer(fcn, d, g, device)),
-        "lda": lambda g: lda_scorer(feats, columns, g),
-    }
+    if "lda" in wanted:
+        attackers["lda"] = lambda g: lda_scorer(feats, columns, g)
+    if "ccs2011_mcsvm" in wanted:
+        attackers["ccs2011_mcsvm"] = ccs_prepare(fl_moves, fl_meta, train_users, b_moves, seed)
     records = []
     for protocol, enrol, probe_idx in PROTOCOLS:
         gallery = rows[rows.session_idx.isin(enrol)]
@@ -184,7 +246,11 @@ def run_condition(method: str, strength: float, seed: int, device: str, fl_raw: 
             users, scores_of = make(gallery)
             run_rng = np.random.default_rng(seed)
             for repeat in range(REPEATS):
-                result = link(scores_of, users, probes[probes.user.isin(set(users))], K, run_rng)
+                own = probes[probes.user.isin(set(users))]
+                if name == "ccs2011_mcsvm":
+                    result = scores_of(own, K, run_rng)
+                else:
+                    result = link(scores_of, users, own, K, run_rng)
                 result["kb_group"] = result.user.map(rows.groupby("user").kb_group.first())
                 for group, part in [("all", result), *result.groupby("kb_group")]:
                     records.append(summarize(part, protocol=protocol, group=group, attacker=name,
@@ -198,7 +264,12 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--defenses", nargs="+", default=["none:0"])
     parser.add_argument("--tag", default="raw")
+    parser.add_argument("--attackers", nargs="+", choices=ATTACKERS, default=list(DEFAULT_ATTACKERS),
+                        help="attackers to run (default: neural fcn lda, as before 2026-12-06)")
     args = parser.parse_args()
+    out_path = OUT / f"buffalo_{args.tag}_seed{args.seed}.csv"
+    if out_path.exists():
+        parser.error(f"{out_path.name} exists; choose another --tag")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     b_raw, b_meta = raw_segments()
     b_meta = b_meta.reset_index(drop=True)
@@ -211,12 +282,13 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     records = []
     for spec in args.defenses:
-        method, strength = spec.split(":")
+        method, _, strength = spec.partition(":")
+        strength = "0" if TOL.match(method) else strength
         started = time.time()
         records += run_condition(method, float(strength), args.seed, device, fl_raw, fl_meta, train_users,
-                                 b_raw, b_meta)
+                                 b_raw, b_meta, tuple(args.attackers))
         frame = pd.DataFrame(records)
-        frame.to_csv(OUT / f"buffalo_{args.tag}_seed{args.seed}.csv", index=False)
+        frame.to_csv(out_path, index=False)
         view = frame[(frame.method == method) & (frame.group == "all")].groupby(
             ["attacker", "protocol"]).top1.mean().unstack("protocol")
         print(f"== {method} {strength} seed {args.seed} ({(time.time() - started) / 60:.1f} min)\n"

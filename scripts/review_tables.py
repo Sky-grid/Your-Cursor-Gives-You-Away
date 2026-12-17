@@ -33,7 +33,9 @@ Decisions approved on 2026-12-01 (D1-D9 of review/DECISIONS_1201.md):
                                                                      -> interval_threshold_sensitivity.csv
 Means over seeds with 95% t half-widths. Static attackers are reported but never enter an "adaptive" maximum.
 
-Usage: uv run python -I -W ignore scripts/review_tables.py strong|eer|dfl|kinrho|multcomp|card|timing|bogazici|sapimouse|fx2|lda|final|pause
+  final3    v2 + downsampling at 7 and 6 Hz (mid-rate runs) -> scorecard_final_v3.csv, targets_final_v3.csv, strong_mid.csv
+
+Usage: uv run python -I -W ignore scripts/review_tables.py strong|eer|dfl|kinrho|multcomp|card|timing|bogazici|sapimouse|fx2|lda|final|final3|pause
 """
 
 import argparse
@@ -52,7 +54,8 @@ REVIEW_EXCLUDE = ("k4d8",)  # strong, eer and card show the state of the 2026-11
 NAMES = {("none", 0.0): "raw", ("canonical_dst", 1.0): "k1", ("canonical", 1.0): "k0", ("downsample", 4.0): "down4",
          ("canonical_events", 1.0): "events_kept", ("canonical_dst", 2.0): "k2", ("downsample_low", 2.0): "down2",
          ("canonical_events_pauses", 50.0): "events_pauses",
-         ("combo", 1.0): "k4_down8", ("combo", 2.0): "k2_down8", ("combo", 3.0): "k4_down4", ("combo", 4.0): "k2_down4"}
+         ("combo", 1.0): "k4_down8", ("combo", 2.0): "k2_down8", ("combo", 3.0): "k4_down4", ("combo", 4.0): "k2_down4",
+         ("downsample", 7.0): "down7", ("downsample", 6.0): "down6"}
 
 
 def hw(v: pd.Series) -> float:
@@ -222,19 +225,23 @@ def cmd_multcomp(_args) -> None:
 KIN = ["kin_rho_peak_speed", "kin_rho_n_submoves", "kin_rho_max_lateral", "kin_rho_path_eff"]
 MK = ["tre", "tac", "mdc", "odc", "mv", "me", "mo"]
 COMBO_NAMES = {1.0: "k4_down8", 2.0: "k2_down8", 3.0: "k4_down4", 4.0: "k2_down4"}
+# Downsampling between 8 and 4 Hz (2026-12-01, run guide run_guide_mid_rates_1201.md): read by `final3` only.
+MID = {"down7": ("downsample", 7.0), "down6": ("downsample", 6.0)}
+PU_TAGS = ("full", "p3", "dst", "attr")
 
 
-def neural_per_seed(zero: bool = False) -> pd.DataFrame:
+def neural_per_seed(zero: bool = False, tags: tuple[str, ...] = PU_TAGS) -> pd.DataFrame:
     """Neural adaptive Top-1 (k = 25, 25 epochs) per method, strength and seed, from privacy_utility (as scorecard.py).
     kin_rho: mean of the four kinematic correlations; a correlation that is undefined because the measure became
-    constant is left out of the mean (zero=False, as scorecard.py) or counted as 0 (zero=True, D1 approved 2026-12-01)."""
-    files = [f for tag in ("full", "p3", "dst", "attr") for f in glob.glob(str(RES / "phase2" / f"privacy_utility_seed*_{tag}.csv"))]
+    constant is left out of the mean (zero=False, as scorecard.py) or counted as 0 (zero=True, D1 approved 2026-12-01).
+    tags: privacy_utility_seed*_{tag}.csv files to read (`final3` adds "mid")."""
+    files = [f for tag in tags for f in glob.glob(str(RES / "phase2" / f"privacy_utility_seed*_{tag}.csv"))]
     frame = pd.concat([pd.read_csv(f) for f in files])
     frame["kin_rho"] = (frame[KIN].fillna(0.0) if zero else frame[KIN]).mean(axis=1)
     return frame
 
 
-def build_card(approved: bool) -> pd.DataFrame:
+def build_card(approved: bool, mid: bool = False) -> pd.DataFrame:
     """Scorecard rows with R recomputed under the approved rules (scorecard.py `dominated`):
     R = maximum over LDA, CCS, the neural adaptive attacker and the adaptive strong set (all probe movements, static
     attackers excluded, A4). Adds the strong set on K = 2 and 2 Hz (C1) and the four combinations (C4: neural from
@@ -244,7 +251,10 @@ def build_card(approved: bool) -> pd.DataFrame:
       D6  eer_within / eer_cross = lowest adaptive EER over every family run, strong set included (k = 25)
       D8  strong set on K = 4 + 8 Hz (adaptive_strong_k4d8_seed*.csv) enters R and EER
       D9  the combinations get level 3 (ci_overlap_all, preserved) from results/phase8/conclusions_combo.csv
-          (conclusion_fidelity.py --tag combo)"""
+          (conclusion_fidelity.py --tag combo)
+    mid=True (`final3`, approved rules only): adds downsampling at 7 and 6 Hz, read like the combinations from
+    privacy_utility_seed*_mid.csv, adaptive_strong_mid_seed*.csv, adaptive_lda_ccs_mid.csv, fidelity_mid.csv and
+    conclusions_mid.csv."""
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
     from scorecard import dominated
@@ -258,18 +268,22 @@ def build_card(approved: bool) -> pd.DataFrame:
     s25 = strong[strong.k == "25"]
     best_eer = s25.loc[s25.groupby(["condition", "side"]).eer.idxmin()].set_index(["condition", "side"])
 
-    neural = neural_per_seed(zero=approved)
+    neural = neural_per_seed(zero=approved, tags=PU_TAGS + (("mid",) if mid else ()))
     kin = neural.groupby(["method", "strength"]).kin_rho.mean()
-    combo = neural[neural.method == "combo"].copy()
-    combo["condition"] = combo.strength.map(COMBO_NAMES)
-    lc = pd.read_csv(RES / "phase2" / "adaptive_lda_ccs_combo.csv")
+    extra = {name: ("combo", s) for s, name in COMBO_NAMES.items()} | (MID if mid else {})
+    lookup = {v: k for k, v in extra.items()}
+    combo = neural[[(m, float(s)) in lookup for m, s in zip(neural.method, neural.strength, strict=True)]].copy()
+    combo["condition"] = [lookup[(m, float(s))] for m, s in zip(combo.method, combo.strength, strict=True)]
+    tag = ("combo", "mid") if mid else ("combo",)
+    lc = pd.concat([pd.read_csv(RES / "phase2" / f"adaptive_lda_ccs_{t}.csv") for t in tag])
     lc["side"] = lc.protocol.str.replace("findlater-", "")
     lc = lc.groupby(["condition", "side", "attacker", "seed"])[["top1", "eer"]].mean().reset_index()
-    fid = pd.read_csv(RES / "phase8" / "fidelity_combo.csv").set_index("condition")
-    l3 = pd.read_csv(RES / "phase8" / "conclusions_combo.csv").set_index("condition") if approved else None
+    fid = pd.concat([pd.read_csv(RES / "phase8" / f"fidelity_{t}.csv") for t in tag]).set_index("condition")
+    l3 = (pd.concat([pd.read_csv(RES / "phase8" / f"conclusions_{t}.csv") for t in tag]).query("condition != 'raw'")
+          .set_index("condition") if approved else None)
 
     rows = []
-    for name in list(amax.index) + list(COMBO_NAMES.values()):
+    for name in list(amax.index) + list(extra):
         row = {"condition": name}
         for side in ("within", "cross"):
             cand, eers = {}, {}
@@ -364,6 +378,29 @@ def cmd_final(_args) -> None:
     print(out[[c for c in show if c in out]].round(2).to_string())
     print(tiers.round(1).to_string(index=False))
     print(d8[["attacker", "k", "side", "top1", "top1_hw", "eer", "seeds"]].round(1).to_string(index=False))
+
+
+def cmd_final3(_args) -> None:
+    """v2 plus downsampling at 7 and 6 Hz (run_guide_mid_rates_1201.md; approved rules only, no new measure)
+    -> scorecard_final_v3.csv, targets_final_v3.csv, strong_mid.csv. v2 files stay as they are."""
+    out = build_card(approved=True, mid=True)
+    from scorecard import targets  # build_card put scripts/ on sys.path
+
+    tiers = targets(out)
+    strong = strong_table()
+    strong = strong[strong.condition.isin(list(MID))]
+    for frame, name in ((out.reset_index().round(3), "scorecard_final_v3.csv"), (tiers.round(2), "targets_final_v3.csv"),
+                        (strong.round(2), "strong_mid.csv")):
+        if (OUT / name).exists():
+            print(f"{name} exists; not overwritten")
+        else:
+            save(frame, name)
+    keep = ["down8", "down7", "down6", "down4", "k4_down8", "k2", "k2_down8"]
+    show = ["R_within", "R_within_hw", "argmax_within", "R_cross", "argmax_cross", "eer_within", "eer_cross", "path_dev",
+            "shape_dev", "speed_r", "mk_rho", "kin_rho", "ci_overlap_all", "preserved", "dominated", "target"]
+    print(out.loc[[k for k in keep if k in out.index], show].round(3).to_string())
+    print("dominated:", list(out.index[out.dominated]))
+    print(tiers.round(2).to_string(index=False))
 
 
 # ---------------------------------------------------------------- C2(b): timing decomposition
@@ -534,7 +571,7 @@ def cmd_pause(_args) -> None:
 
 COMMANDS = {"strong": cmd_strong, "eer": cmd_eer, "dfl": cmd_dfl, "kinrho": cmd_kinrho, "multcomp": cmd_multcomp,
             "card": cmd_card, "timing": cmd_timing, "bogazici": cmd_bogazici, "sapimouse": cmd_sapimouse, "fx2": cmd_fx2,
-            "lda": cmd_lda, "final": cmd_final, "pause": cmd_pause}
+            "lda": cmd_lda, "final": cmd_final, "final3": cmd_final3, "pause": cmd_pause}
 
 
 def main() -> None:

@@ -34,10 +34,16 @@ Rows already in the file are skipped (resume).
 results/phase2/<out stem>_smoke.csv (overwritten by each smoke run, no resume); under a minute after the data load.
 
 Usage: uv run python -I scripts/sapimouse_lda.py [--seeds 1 2 3] [--conditions none:0 ...] [--out FILE] [--smoke]
+2026-12-05 (Phase 10 gaps): --conditions also takes tolerance-canonicalization names tol_e{se}_d{sd}_s{ss}; the release
+is tol_canon.tol_release(SapiMouse segments, sessions, seed = split), the SapiMouse release of privacy_free.py
+--conditions (a session is one recording file). It is redrawn per seed.
+       uv run python -I scripts/sapimouse_lda.py --conditions downsample_low:2 combo:1 tol_e0_d0_s0.075 \
+           --out privacy_free_lda_sapimouse_p10.csv
 """
 
 import argparse
 import functools
+import re
 import sys
 import time
 from pathlib import Path
@@ -63,6 +69,7 @@ OUT = ROOT / "results" / "phase2"
 RANDOM = {"gauss", "jitter", "time_warp", "ds4_time_warp"}  # anonymizers that draw noise (adaptive_lda_ccs.RANDOM)
 MIN_PROBE = 10  # probe sessions need at least 10 segments, as in privacy_free.py
 SMOKE_USERS, SMOKE_SEED = 30, 0
+TOL = re.compile(r"tol_e([\d.]+)_d([\d.]+)_s([\d.]+)$")  # Phase 10 tolerance canonicalization (tol_canon.py)
 
 
 @functools.cache
@@ -70,10 +77,14 @@ def findlater_windows() -> list:
     return windows()[0]
 
 
-def release(method: str, strength: float, seed: int, s_raw: list) -> list:
+def release(method: str, strength: float, seed: int, s_raw: list, sessions: np.ndarray | None = None) -> list:
     """The SapiMouse segments exactly as privacy_free.py released them for this condition and seed."""
     if method == "none":
         return s_raw
+    tol = TOL.match(method)
+    if tol:  # privacy_free.py draws the SapiMouse release with its own tol_release(seed) generator
+        from tol_canon import tol_release  # noqa: PLC0415
+        return tol_release(s_raw, sessions, *(float(v) for v in tol.groups()), seed=seed)
     rng = np.random.default_rng(seed)
     if method in RANDOM:  # privacy_free.py anonymizes the Findlater windows first with the same generator
         for t, x, y in findlater_windows():
@@ -113,6 +124,9 @@ def main() -> None:
     default = ["none:0", "downsample:4"] if args.smoke else [f"{m}:{s:g}" for m, s in CONFIGS]
     specs = []
     for spec in args.conditions or default:
+        if TOL.match(spec):
+            specs.append((spec, 0.0))
+            continue
         method, _, strength = spec.partition(":")
         if (method != "none" and method not in METHODS) or not strength:
             parser.error(f"bad condition {spec!r}: use method:strength with a method of anonymize.METHODS or none")
@@ -138,8 +152,8 @@ def main() -> None:
             if (method, strength, seed) in done:
                 continue
             started = time.time()
-            if cache is None or method in RANDOM:
-                moves = release(method, strength, seed, s_raw)
+            if cache is None or method in RANDOM or TOL.match(method):
+                moves = release(method, strength, seed, s_raw, s_meta.session.to_numpy())
                 ok = to_sequences(moves)[2]  # the segments privacy_free.py kept (neural input defined)
                 feats, columns, missing = features(moves, s_meta)
                 valid = ok & feats[columns].notna().all(axis=1).to_numpy()

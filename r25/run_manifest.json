@@ -1,0 +1,36 @@
+{
+  "plan": "core",
+  "device": "cuda",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch_cuda": "13.0",
+  "packages": {
+    "torch": "2.12.0+cu130",
+    "numpy": "2.4.0",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.8.0",
+    "threadpoolctl": "3.6.0"
+  },
+  "archive_sha256": "30f96af575bc097f581f629159c2d2e17a15d6607ce07c247528711f8d4bc019",
+  "runner_sha256": "042e5189dcd515d05df48f3dee831d141b0f12a99b2350d4c04d3380ecb991a5",
+  "files": {
+    "code/base.py": "366c8661247f1d40db01a4723f96d60534ca3ff85a08d3cb73953004f605b9ef",
+    "code/classic.py": "fb23f63034ed29ab2916d7eec3fbff0ab4bc4c265c5e7a4f827c1e3ddd7aca04",
+    "code/deep.py": "d627ee5436fed0d15cfe5cc8bbe553a4693eaec58230cd9df800c55f51ee1953",
+    "code/lengths.py": "8bca7eaab7bc82869091cdddfcafc2c6d47ce9d4800780bdafcd0d5470d2ce84",
+    "code/score.py": "fe45d44818efd77f1e5e45b09531c42d5c32da454518d669bbb157ad2775b9fb",
+    "code/summarize.py": "1d328203498204fccedf0990969a7b81c5d8c5778cb671407e06649402fd63fe",
+    "code/verify.py": "2c706f8221180cd5ac7de185b0363c257ac4ade7bf1cff03f2b0b41c7e16279a",
+    "audit/anonymize.py": "0f5722b88f1ce189c1f0d38fa4b76e92e74edffd53b33b61b237ef822726b16b",
+    "audit/clock_cells.csv": "dbc4fc3a51e45d1312b9630c91a244e6b181644271ce73183c7747279be4886d",
+    "audit/clock_inputs.csv": "3263e9954534032e6e011ee057ccd59d95d45fc74992e2330cf9a262dd34ce40",
+    "audit/clock_sensitivity.csv": "a118ab9512f4551b368b6a8b06b4043d49ae4c99fa8c5f737a158a7b26ce998d",
+    "audit/features.py": "ed9ed131843773579fecd9ed26125d8f667371e910bbadcf600c434964e8d25f",
+    "audit/scorecard.csv": "a5b167bcb1c41c58dcba6118c4e3eddef814d81df7e40a18788ad8b396cff729",
+    "audit/timing.csv": "d748ab4eefe06f198218e3fbaa62b4f9c60eb7ce7f35948db5f7acd407f58970",
+    "reference/archive_21.csv": "d5417f2d2fd657d04195b93a3a555a1dd5abdd9e93f61a15b13817aa43a1ee41",
+    "reference/input_cells.csv": "49d3d1242d58dff20b1594c95be77c90fea8a47a11a4700baf9714da538b6075",
+    "reference/mac_environment.txt": "7d5765095e1f0c2316e31865ed0dddbb866a07741f9f7a0490ccf75f70e732ee"
+  }
+}

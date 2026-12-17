@@ -37,7 +37,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
 from accessibility_utility import FEATS, condition_features, participants, study_effects  # noqa: E402
-from anonymize import COMBOS  # noqa: E402
+from anonymize import COMBOS, PRIOR  # noqa: E402
 from privacy_utility import windows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,6 +51,9 @@ CONDITIONS = {  # scorecard name (as in attacker_max.csv) -> (method, strength)
 }
 # Combination defenses, selectable by name but not in the default list (as in fidelity.py).
 EXTRA = {f"k{terms}_down{hz:g}": ("combo", float(index)) for index, (terms, hz) in COMBOS.items()}
+# Downsampling between 8 and 4 Hz (2026-12-01, mid-rate runs), also only when named: down7, down6.
+EXTRA |= {"down7": ("downsample", 7.0), "down6": ("downsample", 6.0)}
+EXTRA |= PRIOR  # published baselines (anonymize.PRIOR, 2026-12-05)
 KEY = ["task", "measure", "predictor"]
 
 

@@ -1,0 +1,13 @@
+﻿stage,run,completed,required
+2_lda,raw,5,5
+2_lda,down4,5,5
+2_lda,down1,5,5
+2_lda,uniform,5,5
+2_lda,k2,5,5
+2_lda,original,5,5
+3_cross,raw,5,5
+3_cross,down4,5,5
+3_cross,down1,5,5
+3_cross,uniform,5,5
+3_cross,k2,5,5
+3_cross,original,5,5

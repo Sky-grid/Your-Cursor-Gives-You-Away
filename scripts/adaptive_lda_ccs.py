@@ -29,9 +29,12 @@ to results/phase2/<out stem>_smoke.csv (overwritten by each smoke run, no resume
 
 Usage: uv run python -I scripts/adaptive_lda_ccs.py [--seeds 1 2 3 4 5] [--conditions ...] [--out FILE] [--smoke]
   combination run:  ... --conditions k4_down8 k2_down8 k4_down4 k2_down4 --out adaptive_lda_ccs_combo.csv
+  tolerance canonicalization (Phase 10 stage 2, 2026-12-05; names tol_e{se}_d{sd}_s{ss}, only when named):
+    ... --seeds 6 7 8 9 10 --conditions k0 tol_e0_d0.2_s0.075 tol_e0_d0_s0.075 tol_e0_d0.3_s0 --out adaptive_lda_ccs_tol.csv
 """
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
@@ -47,7 +50,7 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis  # noqa: E4
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 from tqdm import tqdm  # noqa: E402
 
-from anonymize import COMBOS, apply  # noqa: E402
+from anonymize import COMBOS, PRIOR, PRIOR_RANDOM, apply  # noqa: E402
 from metric_attack import TRAIN_FRACTION, link, protocols, split_users, summarize  # noqa: E402
 from prior_attackers import CcsMulticlassScorer, CcsScorer, angle_metrics, blocks_of, tune_svm  # noqa: E402
 from privacy_utility import kinematics, windows  # noqa: E402
@@ -70,7 +73,13 @@ CONDITIONS = {
 }
 # Combination defenses, selectable by name but not in the default list (k4_down8, k2_down8, k4_down4, k2_down4).
 EXTRA = {f"k{terms}_down{hz:g}": ("combo", float(index)) for index, (terms, hz) in COMBOS.items()}
-RANDOM = {"gauss", "jitter", "time_warp", "ds4_time_warp"}  # anonymizers that draw noise: re-run per split seed
+# Downsampling between 8 and 4 Hz (2026-12-01, mid-rate runs), also only when named: down7, down6.
+EXTRA |= {"down7": ("downsample", 7.0), "down6": ("downsample", 6.0)}
+EXTRA |= PRIOR  # published baselines (anonymize.PRIOR, 2026-12-05)
+# Tolerance canonicalization points (Phase 10 stage 2, 2026-12-05), also only when named: tol_e{se}_d{sd}_s{ss}
+# (tol_canon.tol_release; per-movement and per-session draws, re-drawn for every split seed as in tol_canon.py).
+TOL = re.compile(r"tol_e([\d.]+)_d([\d.]+)_s([\d.]+)$")
+RANDOM = {"gauss", "jitter", "time_warp", "ds4_time_warp"} | PRIOR_RANDOM  # anonymizers that draw noise: re-run per split seed
 SMOKE_USERS, SMOKE_SEED = 40, 0  # --smoke: random subset of users (24 training / 16 held out)
 
 
@@ -146,11 +155,18 @@ def evaluate(meta: pd.DataFrame, ok: np.ndarray, eval_users: set[str], scorers: 
     return records
 
 
+def condition_name(name: str) -> str:
+    if name in CONDITIONS or name in EXTRA or TOL.match(name):
+        return name
+    raise argparse.ArgumentTypeError(f"unknown condition {name!r} (CONDITIONS, EXTRA or tol_e{{se}}_d{{sd}}_s{{ss}})")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     # default: every CONDITIONS entry (EXTRA only when named); with --smoke: k2_down4
-    parser.add_argument("--conditions", nargs="+", choices=list(CONDITIONS | EXTRA), default=None)
+    parser.add_argument("--conditions", nargs="+", type=condition_name, default=None,
+                        help="names of CONDITIONS, EXTRA or tol_e{se}_d{sd}_s{ss}")
     # The per-user CCS SVMs are slow (one decision call per user and vote for every probe) and were weaker
     # than the multiclass variant on raw data in every protocol, so they are off by default.
     parser.add_argument("--attackers", nargs="+", default=["lda", "ccs2011_mcsvm"])
@@ -173,16 +189,21 @@ def main() -> None:
     records = pd.read_csv(path).to_dict("records") if path.exists() and not args.smoke else []
     done = {(r["condition"], r["seed"], r["attacker"]) for r in records}
     for name in conditions:
-        method, strength = (CONDITIONS | EXTRA)[name]
+        tol = TOL.match(name)
+        method, strength = ("tol", 0.0) if tol else (CONDITIONS | EXTRA)[name]
         cache = None
         for seed in args.seeds:
             todo = [a for a in args.attackers if (name, seed, a) not in done]
             if not todo:
                 continue
             started = time.time()
-            if cache is None or method in RANDOM:
+            if cache is None or method in RANDOM or tol:
                 rng = np.random.default_rng(seed)
-                moves = raw if method == "none" else [apply(method, strength, t, x, y, rng) for t, x, y in raw]
+                if tol:
+                    from tol_canon import tol_release  # noqa: PLC0415
+                    moves = tol_release(raw, meta.session.to_numpy(), *(float(v) for v in tol.groups()), seed=seed)
+                else:
+                    moves = raw if method == "none" else [apply(method, strength, t, x, y, rng) for t, x, y in raw]
                 x, ok = standardized_features(moves, meta)
                 metrics = [angle_metrics(t, xx, yy) for t, xx, yy in tqdm(moves, desc=f"{name} angles", leave=False)]
                 cache = (x, ok, metrics)

@@ -1,0 +1,4 @@
+target,threshold,condition,R_over14d,best_on,best_measures
+1,25.958702064896755,down1,22.94985250737463,4.0,path_dev shape_dev speed_r kin_rho
+2,12.979351032448378,(none),,,
+3,6.489675516224189,(none),,,

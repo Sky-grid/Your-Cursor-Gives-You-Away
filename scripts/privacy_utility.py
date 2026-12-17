@@ -16,6 +16,9 @@ For each anonymizer and strength (anonymize.LEVELS, plus "none"):
                               kinematics (peak speed, submovements, max lateral, path efficiency)
 
 Usage: uv run python -I scripts/privacy_utility.py [--seed 1] [--methods ...]
+       uv run python -I scripts/privacy_utility.py --seed 1 --configs downsample:6 downsample:7 --tag _mid
+--configs runs only the given method:strength pairs (strengths need not be in anonymize.LEVELS; "none" always runs
+first, as before; since 2026-12-05 any method of anonymize.METHODS, e.g. the published baselines of anonymize.PRIOR). It needs --tag, and an existing output file is not overwritten (2026-12-01, mid-rate runs).
 """
 
 import argparse
@@ -38,7 +41,7 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from anonymize import LEVELS, apply  # noqa: E402
+from anonymize import LEVELS, METHODS, apply  # noqa: E402
 from features import KEYS, resample, trial_features, window_end  # noqa: E402
 from metric_attack import (TRAIN_FRACTION, embed, link, neural_scorer, protocols,  # noqa: E402
                            split_users, summarize, train)
@@ -168,7 +171,20 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--methods", nargs="+", default=["none", *LEVELS])
     parser.add_argument("--tag", default="")
+    parser.add_argument("--configs", nargs="+", default=None, metavar="METHOD:STRENGTH",
+                        help="run only these pairs (plus none), e.g. downsample:6 downsample:7; needs --tag")
     args = parser.parse_args()
+    if args.configs:
+        if not args.tag:
+            parser.error("--configs needs --tag (the untagged files hold the original runs)")
+        if (OUT / f"privacy_utility_seed{args.seed}{args.tag}.csv").exists():
+            parser.error(f"privacy_utility_seed{args.seed}{args.tag}.csv exists; choose another --tag")
+        pairs = []
+        for spec in args.configs:
+            method, _, strength = spec.partition(":")
+            if method not in METHODS or not strength:  # METHODS since 2026-12-05 (published baselines, not in LEVELS)
+                parser.error(f"{spec!r}: expected method:strength with a method of anonymize.METHODS")
+            pairs.append((method, float(strength)))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     raw, meta = windows()
     train_users = split_users(meta.user.unique(), TRAIN_FRACTION, args.seed)
@@ -182,7 +198,8 @@ def main() -> None:
     labels = meta.user.to_numpy()
     static_model = train(raw_x[is_train & raw_ok], raw_len[is_train & raw_ok],
                          labels[is_train & raw_ok], device, args.seed)
-    configs = [("none", 0.0)] + [(m, s) for m in args.methods if m != "none" for s in LEVELS[m]]
+    configs = [("none", 0.0)] + (pairs if args.configs else
+                                 [(m, s) for m in args.methods if m != "none" for s in LEVELS[m]])
     records = []
     OUT.mkdir(parents=True, exist_ok=True)
     for method, strength in configs:

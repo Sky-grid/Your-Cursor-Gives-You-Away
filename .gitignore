@@ -10,10 +10,13 @@
 !/paper/
 /paper/*
 !/paper/make_paper_figures.py
+!/REPORT_INDEX.md
+!/r25/
 
 # Never published: raw data, caches, environments, third-party code, logs, per-probe or per-user Buffalo outputs
 __pycache__/
 *.pyc
+*.bak_*
 results/**/logs/
 results/**/*smoke*
 results/**/*.md
@@ -23,3 +26,10 @@ results/phase4/device_preds_*.csv
 results/phase4/device_rerun_*.csv
 results/data_stats/buffalo_logs.csv
 results/data_stats/event_rate_users.csv
+results/data_stats/cursor_time_sessions*.csv
+# R25 re-evaluation: only code, documentation and aggregate tables (no raw data, per-probe scores or logs)
+r25/.venv/
+r25/private*/
+r25/logs/
+r25/**/*.zip
+r25/**/*.pkl

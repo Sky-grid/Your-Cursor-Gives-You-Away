@@ -1,0 +1,32 @@
+condition,column,old,new
+jitter40,R_within,65.6,75.31862119666677
+jitter40,R_within_hw,,1.9144247253942301
+jitter40,argmax_within,neural,strong:fcn
+jitter40,eer_within,10.657860177598993,6.544496692088757
+jitter40,argmin_eer_within,neural,strong:fcn
+jitter40,R_cross,19.3,30.164751405593215
+jitter40,R_cross_hw,,2.9180371917500194
+jitter40,argmax_cross,neural,strong:fcn
+jitter40,eer_cross,26.85379296472294,22.674570955922484
+jitter40,argmin_eer_cross,neural,strong:fcn
+mousefaker1,eer_within,7.226767161893512,5.552400210670038
+mousefaker1,argmin_eer_within,neural,strong:fcn
+mousefaker16,eer_within,11.100242972260396,9.787145544410546
+mousefaker16,argmin_eer_within,neural,strong:fcn
+kloak50,eer_within,11.148141301164175,10.297928252395973
+kloak50,argmin_eer_within,neural,strong:fcn
+kloak50,eer_cross,27.99170839265604,25.032843117648788
+kloak50,argmin_eer_cross,neural,strong:fcn
+kloak100,eer_cross,29.228343536352387,27.70497115368309
+kloak100,argmin_eer_cross,lda,strong:fcn
+rsn16,eer_cross,30.13076392055785,28.15557884992171
+rsn16,argmin_eer_cross,lda,strong:fcn
+pbp4,eer_within,14.925886361896264,11.075042195806502
+pbp4,argmin_eer_within,lda,strong:fcn
+cspeed16,R_cross,10.706836511414435,10.792739887224116
+cspeed16,R_cross_hw,1.3564353419289916,1.62089039341691
+cspeed16,argmax_cross,lda,strong:fcn
+cspeed16,eer_cross,31.43035718482941,31.00105874625106
+cspeed16,argmin_eer_cross,ccs,strong:fcn
+smooth400,dominated_by,gauss16 jitter40 down8 down4 down2 k4 k2 k4_down8 k2_down8 k4_down4 k2_down4 down7 down6 kloak50 kloak100 kloak200 rsl16 rsn16 idt16 pbp4,gauss16 down8 down4 down2 k4 k2 k4_down8 k2_down8 k4_down4 k2_down4 down7 down6 kloak50 kloak100 kloak200 rsl16 rsn16 idt16 pbp4
+events_kept,dominated_by,jitter40 down8 down4 down2 down1 k4 k2 k4_down8 k2_down8 k4_down4 k2_down4 down7 down6 kloak50 kloak100 kloak200 rsl16 rsn16 idt16 pbp4 pbp16 cspeed2 cspeed16,down8 down4 down2 down1 k4 k2 k4_down8 k2_down8 k4_down4 k2_down4 down7 down6 kloak50 kloak100 kloak200 rsl16 rsn16 idt16 pbp4 pbp16 cspeed2 cspeed16

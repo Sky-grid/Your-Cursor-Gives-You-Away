@@ -35,6 +35,8 @@ evaluates trajectory anonymizers against attackers that know the defense and re-
 | `results/phase0` … `results/phase9` | Aggregate result tables (CSV) behind the paper's tables and figures. |
 | `results/data_stats`, `results/fcn_check` | Dataset statistics, and the check of our SapiMouse FCN port against the official code. |
 | `paper/make_paper_figures.py` | Draws the paper figures from `results/` (no raw data needed). |
+| `r25/` | Six-condition, four-model re-evaluation with participant-level paired bootstrap: code, methods (`METHODS_KO.md`, `R25_Methods_EN.md`) and aggregate tables. |
+| `REPORT_INDEX.md` | Maps each chapter, table and figure of the course report to its scripts and result files, with a verification status. |
 | `data/`, `cache/` | Created locally: raw data and parsed caches. They are not part of the repository. |
 
 Per-probe predictions, run logs and per-user outputs derived from the Buffalo data are not included.

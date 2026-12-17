@@ -1,0 +1,7 @@
+dataset,users,sessions,hours_total,minutes_per_session_median,minutes_per_user_median,note,active_trial_hours
+Findlater (desktop),414,414,125.4,15.6,15.6,one session per participant: 4 tasks x 2 blocks,68.2
+SapiMouse,120,245,8.8,3.0,4.0,all files: 3-min and 1-min sessions,
+SapiMouse (analyzed users),119,243,8.7,3.0,4.0,users with usable segments,
+DFL,21,401,4885.2,177.2,11994.9,"all files: daily use, Apr-Nov 2018",
+DFL (analyzed sessions),21,399,4885.2,177.3,11994.9,sessions with usable segments; span includes idle time,
+Bogazici (training part),19,190,1921.2,536.1,5230.4,one CSV per recording day; span includes idle time,

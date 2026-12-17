@@ -1,0 +1,5 @@
+PASS | Six conditions, 5 seeds each. Original four-model R25 and 95% intervals checked for 36 rows.
+PASS | LDA eligibility matched legacy. Gallery and development fit rows isolated from probes.
+PASS | Trial index plans identical across six conditions for each of 5 splits. Four models share each plan.
+PASS | 720 matched cells. 60 equally weighted cells per estimate. Two participant resamples independently checked.
+PASS | 162 R25 rows, 216 model rows, 522 paired differences, 135 defense contrasts.
